@@ -33,7 +33,7 @@ beforeEach(() => {
 describe('command index', () => {
 	it('registers every command under its own name', () => {
 		assert.deepEqual([...commands.keys()].sort(), [
-			'attributes', 'catjam', 'clocks', 'filters', 'help', 'highnoon', 'hilton', 'huh', 'leave', 'loop', 'music',
+			'attributes', 'catjam', 'clocks', 'crossfade', 'filters', 'help', 'highnoon', 'hilton', 'huh', 'leave', 'loop', 'music',
 			'pause', 'pin', 'ping', 'play', 'player', 'queue', 'remindme', 'resume', 's', 'seek', 'shuffle', 'skip', 'status', 'stop', 'toss',
 		]);
 		commands.forEach((command, name) => assert.equal(command.name, name));
@@ -290,6 +290,17 @@ describe('music commands', () => {
 		const player = playerWith({ seek: async (ms: number) => { times.push(ms); return true; } });
 		for (const arg of ['1:02:03', '2:05', '42']) await run('seek', [arg], inVoice(), player);
 		assert.deepEqual(times, [3_723_000, 125_000, 42_000]);
+	});
+
+	it('sets the crossfade within limits', async () => {
+		const queue = { isPlaying: true, crossfade: 6000, setCrossfade: (ms: number) => { queue.crossfade = ms; return true; } };
+		const player = { getQueue: () => queue };
+		const answer = async (...args: string[]) => embedOf((await run('crossfade', args, inVoice(), player)).sent[0]).description;
+		assert.match(await answer(), /6 seconds/);
+		assert.match(await answer('10'), /10 seconds/);
+		for (const bad of ['13', '-1', 'x', '1.5']) assert.match(await answer(bad), /from 0 to 12/);
+		assert.equal(queue.crossfade, 10_000);
+		assert.match(await answer('0'), /do not blend/);
 	});
 
 	it('toggles looping', async () => {

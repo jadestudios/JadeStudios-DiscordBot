@@ -1,5 +1,6 @@
 import { Collection } from "discord.js";
 import ICommand from "../command";
+import Crossfade from "./crossfade";
 import Filters from "./filters";
 import Leave from "./leave";
 import Loop from "./loop";
@@ -29,7 +30,8 @@ export default function getMusicCommands(): Collection<string, ICommand> {
 		new Skip,
 		new Music,
 		new Filters,
-		new PlayerCommand
+		new PlayerCommand,
+		new Crossfade
 	]
 
 	return new Collection(cmd.map(element => [element.name, element]));

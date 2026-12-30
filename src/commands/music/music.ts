@@ -15,6 +15,7 @@ export default class Music implements ICommand {
 				`${prefix}seek <HH:MM:SS | # in seconds>\n` +
 				`${prefix}queue (loop | clear)\n` +
 				`${prefix}player\n` +
+				`${prefix}crossfade <0-12 seconds>\n` +
 				`${prefix}pause | resume | stop | skip | shuffle | leave`
 			)]
 		});

@@ -62,6 +62,7 @@ This bot has the following functionalities:
         * Deletes local server fils if bot is removed
     * Music:
         * Keeps one player message up to date, with the progress, the queue and buttons to pause, skip, stop, shuffle, loop and turn pages. !player moves it to the end of the chat
+        * Blends songs into each other for 6 seconds. !crossfade changes that until the bot leaves the voice channel, and 0 turns it off
         * Responds to any errors from the Music side
 * Word Driven - Keyword is found in your message
     * Responds with line from Skyrim if you say Skyrim

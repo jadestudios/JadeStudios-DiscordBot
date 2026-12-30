@@ -19,6 +19,7 @@ const player = new Player(client, {
 	leaveOnEmpty: true,
 	deafenOnJoin: true,
 	timeout: 35000,
+	crossfade: 6000, //How long songs blend into each other, in ms. 0 turns it off
 });
 
 //Without yt-dlp most songs cannot be played
