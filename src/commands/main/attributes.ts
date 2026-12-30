@@ -1,7 +1,8 @@
-import { Message } from "discord.js";
+import { SlashCommandBuilder } from "discord.js";
 import { AttributeHandler } from "../../server/server_AttributeHandler";
 import { Table } from "../../util/util_Table";
 import ICommand from "../command";
+import { CommandContext } from "../context";
 
 export default class Attributes implements ICommand {
 	public readonly name: string = 'attributes';
@@ -35,7 +36,28 @@ export default class Attributes implements ICommand {
 		return /^\d+$/.test(numberString) ? Number(numberString) : 0;
 	}
 
-	public execute(prefix: string, command: string, message: Message<true>, args: string[]): void {
+	public addOptions(builder: SlashCommandBuilder): void {
+		builder.addSubcommand(sub => sub.setName('add').setDescription('Gives a user an attribute')
+			.addStringOption(option => option.setName('attribute').setDescription('Name of the attribute').setRequired(true))
+			.addUserOption(option => option.setName('user').setDescription('Who has it').setRequired(true))
+			.addIntegerOption(option => option.setName('value').setDescription('0 if left out').setMinValue(0)));
+		builder.addSubcommand(sub => sub.setName('remove').setDescription('Removes an attribute from a user')
+			.addStringOption(option => option.setName('attribute').setDescription('Name of the attribute').setRequired(true))
+			.addUserOption(option => option.setName('user').setDescription('Who has it').setRequired(true)));
+		builder.addSubcommand(sub => sub.setName('update').setDescription('Changes the value of an attribute')
+			.addStringOption(option => option.setName('attribute').setDescription('Name of the attribute').setRequired(true))
+			.addUserOption(option => option.setName('user').setDescription('Who has it').setRequired(true))
+			.addIntegerOption(option => option.setName('value').setDescription('0 if left out').setMinValue(0)));
+		builder.addSubcommand(sub => sub.setName('list').setDescription('Lists the attributes of a user')
+			.addUserOption(option => option.setName('user').setDescription('Who has it').setRequired(true)));
+		builder.addSubcommand(sub => sub.setName('print').setDescription('Shows one attribute of a user')
+			.addStringOption(option => option.setName('attribute').setDescription('Name of the attribute').setRequired(true))
+			.addUserOption(option => option.setName('user').setDescription('Who has it').setRequired(true)));
+		builder.addSubcommand(sub => sub.setName('printall').setDescription('Shows everyone with an attribute')
+			.addStringOption(option => option.setName('attribute').setDescription('Name of the attribute').setRequired(true)));
+	}
+
+	public async execute(prefix: string, command: string, context: CommandContext, args: string[]): Promise<void> {
 
 		const invalidMessage = `***Invalid, must be:*** 
 								${prefix}${command} <add|remove|update> <Attribute Name> <user> [Attribute Value],
@@ -44,17 +66,17 @@ export default class Attributes implements ICommand {
 								${prefix}${command} <printall> <Attribute Name>`;
 
 		if (args.length < 1) { //Checking arg[0] first
-			message.channel.send(invalidMessage);
+			await context.send(invalidMessage);
 			return;
 		}
 
-		const attributesHandler = new AttributeHandler(`${message.guildId}.db`);
+		const attributesHandler = new AttributeHandler(`${context.guild.id}.db`);
 
 		switch (args[0].toLowerCase()) {
 			case 'add': {
 
 				if (args.length < 3) {
-					message.channel.send(invalidMessage);
+					await context.send(invalidMessage);
 					return;
 				}
 
@@ -62,14 +84,14 @@ export default class Attributes implements ICommand {
 				const userID = this.findUserID(attributesHandler, args[2]);
 
 				if (!userID) {
-					message.channel.send(`User: ${args[2]} not found`);
+					await context.send(`User: ${args[2]} not found`);
 					return;
 				}
 
 				if (attributesHandler.addAttribute(userID, args[1], numberValue)) {
-					message.channel.send(`Attribute added`);
+					await context.send(`Attribute added`);
 				} else {
-					message.channel.send(`Failed to add attribute`);
+					await context.send(`Failed to add attribute`);
 				}
 				break;
 			}
@@ -78,21 +100,21 @@ export default class Attributes implements ICommand {
 			case 'remove': {
 
 				if (args.length < 3) {
-					message.channel.send(invalidMessage);
+					await context.send(invalidMessage);
 					return;
 				}
 
 				const userID = this.findUserID(attributesHandler, args[2]);
 
 				if (!userID) {
-					message.channel.send(`User: ${args[2]} not found`);
+					await context.send(`User: ${args[2]} not found`);
 					return;
 				}
 
 				if (attributesHandler.deleteAttribute(userID, args[1])) {
-					message.channel.send(`Attribute removed`);
+					await context.send(`Attribute removed`);
 				} else {
-					message.channel.send(`Failed to remove attribute`);
+					await context.send(`Failed to remove attribute`);
 				}
 				break;
 			}
@@ -101,23 +123,23 @@ export default class Attributes implements ICommand {
 			case 'update': {
 
 				if (args.length < 3) {
-					message.channel.send(invalidMessage);
+					await context.send(invalidMessage);
 					return;
 				}
 
 				const userID = this.findUserID(attributesHandler, args[2]);
 
 				if (!userID) {
-					message.channel.send(`User: ${args[2]} not found`);
+					await context.send(`User: ${args[2]} not found`);
 					return;
 				}
 
 				const numberValue = this.getNumber(args[3]);
 
 				if (attributesHandler.updateAttribute(userID, args[1], numberValue)) {
-					message.channel.send(`Attribute updated`);
+					await context.send(`Attribute updated`);
 				} else {
-					message.channel.send(`Failed to update attribute`);
+					await context.send(`Failed to update attribute`);
 				}
 
 				break;
@@ -127,14 +149,14 @@ export default class Attributes implements ICommand {
 			case 'list': {
 
 				if (args.length < 2) {
-					message.channel.send(invalidMessage);
+					await context.send(invalidMessage);
 					return;
 				}
 
 				const userID = this.findUserID(attributesHandler, args[1]);
 
 				if (!userID) {
-					message.channel.send(`User: ${args[1]} not found`);
+					await context.send(`User: ${args[1]} not found`);
 					return;
 				}
 
@@ -145,31 +167,31 @@ export default class Attributes implements ICommand {
 				});
 
 				const userDisplayName = attributesHandler.getDisplayName(userID);
-				message.channel.send(`**${userDisplayName}** has the following attributes: ${listAttributes}`);
+				await context.send(`**${userDisplayName}** has the following attributes: ${listAttributes}`);
 			}
 				break;
 
 			case 'print': {
 
 				if (args.length < 3) {
-					message.channel.send(invalidMessage);
+					await context.send(invalidMessage);
 					return;
 				}
 
 				const userID = this.findUserID(attributesHandler, args[2]);
 
 				if (!userID) {
-					message.channel.send(`User: ${args[2]} not found`);
+					await context.send(`User: ${args[2]} not found`);
 					return;
 				}
 
 				const currentAttribute = attributesHandler.getAttribute(userID, args[1]);
 
 				if (typeof currentAttribute === 'undefined') {
-					message.channel.send(`Cannot find attribute`);
+					await context.send(`Cannot find attribute`);
 				} else {
 					const userDisplayName = attributesHandler.getDisplayName(userID);
-					message.channel.send(`**User:** ${userDisplayName} \n**Attribute:** ${currentAttribute.name} \n**Value:** ${currentAttribute.value}`);
+					await context.send(`**User:** ${userDisplayName} \n**Attribute:** ${currentAttribute.name} \n**Value:** ${currentAttribute.value}`);
 				}
 
 				break;
@@ -179,14 +201,14 @@ export default class Attributes implements ICommand {
 			case 'printall': {
 
 				if (args.length < 2) {
-					message.channel.send(invalidMessage);
+					await context.send(invalidMessage);
 					return;
 				}
 
 				const userWithAttribute = attributesHandler.getAllWithAttribute(args[1]);
 
 				if (userWithAttribute.length === 0) {
-					message.channel.send('Ah, no one has this attribute.');
+					await context.send('Ah, no one has this attribute.');
 					return;
 				}
 
@@ -200,13 +222,13 @@ export default class Attributes implements ICommand {
 					table.add([userDisplayName ? userDisplayName : '', String(attribute.value)]);
 				});
 
-				message.channel.send('```' + table.toString() + '```');
+				await context.send('```' + table.toString() + '```');
 				break;
 			}
 
 
 			default:
-				message.channel.send(invalidMessage);
+				await context.send(invalidMessage);
 				break;
 		}
 	}

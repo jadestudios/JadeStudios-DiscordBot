@@ -1,61 +1,52 @@
+import { SlashCommandBuilder } from "discord.js";
 import { Player, RepeatMode } from "@jadestudios/discord-music-player";
-import { Message } from "discord.js";
 import checkMusicConstraints from "../../util/util_checkMusicConstraints";
 import createMusicEmbed from "../../util/util_createMusicEmbed";
 import ICommand from "../command";
+import { CommandContext } from "../context";
 
 export default class Queue implements ICommand {
 	public readonly name: string = 'queue';
 	public readonly description: string = 'Does things with the queue';
-	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc: [Player]): void {
+	public addOptions(builder: SlashCommandBuilder): void {
+		builder.addStringOption(option => option.setName('action').setDescription('Shows the queue if left out').addChoices({ name: 'loop', value: 'loop' }, { name: 'clear', value: 'clear' }));
+	}
+
+	public async execute(prefix: string, command: string, context: CommandContext, args: string[], misc: [Player]): Promise<void> {
 		const player = misc[0];
-		const queue = checkMusicConstraints(message, player);
+		const queue = await checkMusicConstraints(context, player);
 		if (!queue) return;
 
 		if (args.length == 0) {
-			try {
-				message.channel.send({
-					embeds: [createMusicEmbed(`**Server Playlist -  ${queue.repeatMode === RepeatMode.QUEUE ? 'looping' : 'Not looping'}**\n**Now Playing** : ${queue.nowPlaying?.name}\n\n**In Queue:**\n` + (queue.songs.map((track, i) => {
-						return `**#${i}** - ${track.name}`
-					}).slice(1, 4).join('\n') + `${queue.songs.length - 1 > 3 ? '\n**And more**' : ''}` + `\n\nTotal songs in Playlist: **${queue.songs.length}**`))]
-				});
-				
-			} catch (error) {
-				console.error(error);
-			}
+			await context.send({
+				embeds: [createMusicEmbed(`**Server Playlist -  ${queue.repeatMode === RepeatMode.QUEUE ? 'looping' : 'Not looping'}**\n**Now Playing** : ${queue.nowPlaying?.name}\n\n**In Queue:**\n` + (queue.songs.map((track, i) => {
+					return `**#${i}** - ${track.name}`
+				}).slice(1, 4).join('\n') + `${queue.songs.length - 1 > 3 ? '\n**And more**' : ''}` + `\n\nTotal songs in Playlist: **${queue.songs.length}**`))]
+			});
+			
 			return;
 		}
 
 		switch (args[0].toLowerCase()) {
 			case 'loop': {
-				try {
-					if (queue.repeatMode === RepeatMode.QUEUE) {
-						queue.setRepeatMode(RepeatMode.DISABLED);
-						message.channel.send({ embeds: [createMusicEmbed('This queue will not loop')] });
-					} else {
-						queue.setRepeatMode(RepeatMode.QUEUE);
-						message.channel.send({ embeds: [createMusicEmbed('Looping queue')] });
-					}
-
-				} catch (error) {
-					console.error(error);
+				if (queue.repeatMode === RepeatMode.QUEUE) {
+					queue.setRepeatMode(RepeatMode.DISABLED);
+					await context.send({ embeds: [createMusicEmbed('This queue will not loop')] });
+				} else {
+					queue.setRepeatMode(RepeatMode.QUEUE);
+					await context.send({ embeds: [createMusicEmbed('Looping queue')] });
 				}
 				break;
 			}
 
 			case 'clear': {
 
-				try {
-					if (queue.songs.length <= 1) {
-						message.channel.send({ embeds: [createMusicEmbed("There is only one song in the queue")] });
-						return;
-					}
-					queue.clearQueue();
-					message.channel.send({ embeds: [createMusicEmbed("Cleared queue")] });
-
-				} catch (error) {
-					console.error(error);
+				if (queue.songs.length <= 1) {
+					await context.send({ embeds: [createMusicEmbed("There is only one song in the queue")] });
+					return;
 				}
+				queue.clearQueue();
+				await context.send({ embeds: [createMusicEmbed("Cleared queue")] });
 
 				break;
 			}

@@ -1,22 +1,22 @@
 import { Player, Queue, StreamFilters, StreamFiltersName, Utils } from "@jadestudios/discord-music-player";
-import { Message, MessageCreateOptions } from "discord.js";
+import { MessageCreateOptions } from "discord.js";
+import { CommandContext } from "../commands/context";
 import musicWarningMessages from "./util_musicWarningMessages";
 
 /**
  * Adds a song to a queue or starts a queue
  * @param args What to search
- * @param message Message obj
+ * @param context where the command came from
  * @param player Player obj
  * @param suppressMessage true or false
  * @param customContent Anything for Message.channel.send
  * @returns 
  */
-export default async function addMusic(args: string[], message: Message<true>, player: Player, suppressMessage: boolean, customContent?: MessageCreateOptions) {
-	if (message.member == null || message.guild.members.me == null) return;
-	if (musicWarningMessages(args[0], message, suppressMessage)) return;
+export default async function addMusic(args: string[], context: CommandContext, player: Player, suppressMessage: boolean, customContent?: MessageCreateOptions) {
+	if (context.member == null || context.guild.members.me == null) return;
+	if (await musicWarningMessages(args[0], context, suppressMessage)) return;
 
-	const queue = await joinQueue(message, player);
-	if (!queue) return;
+	const queue = await joinQueue(context, player);
 
 	if (Utils.isListLink(args[0])[0]){
 		await playPlaylist([args[0]], queue, customContent);
@@ -27,23 +27,18 @@ export default async function addMusic(args: string[], message: Message<true>, p
 
 /**
  * Joins or creates a Queue
- * @param message Message obj
+ * @param context where the command came from
  * @param player Player obj
- * @returns Promise <Queue | undefined> usually not undefined
+ * @returns the queue
  */
-async function joinQueue(message: Message<true>, player: Player):Promise<Queue|undefined>{
-	let queue;
-	try {
-		queue = player.createQueue(message.guild.id, {
-			data: {
-				channel: message.channel
-			}
-		});
-	} catch (error) {
-		console.error(error);
-	}
-	await queue?.join(message.member?.voice.channelId as string).catch(console.error);
-	return queue
+async function joinQueue(context: CommandContext, player: Player):Promise<Queue> {
+	const queue = player.createQueue(context.guild.id, {
+		data: {
+			channel: context.channel
+		}
+	});
+	await queue.join(context.member?.voice.channelId as string);
+	return queue;
 }
 
 /**
@@ -63,11 +58,10 @@ async function playSong(args: string[], queue: Queue, customContent?: MessageCre
 		}
 	}
 
-	await queue.play(args.join(" "), {filters}).then(song => {
-		song.setData({
-			content: customContent
-		});
-	}).catch(console.error);
+	const song = await queue.play(args.join(" "), {filters});
+	song.setData({
+		content: customContent
+	});
 }
 
 /**
@@ -78,5 +72,5 @@ async function playSong(args: string[], queue: Queue, customContent?: MessageCre
  * @returns 
  */
 async function playPlaylist(args: string[], queue: Queue, customContent?: MessageCreateOptions) {
-	await queue.playlist(args.join(" "), {data: {content: customContent}}).catch(console.error);
+	await queue.playlist(args.join(" "), {data: {content: customContent}});
 }

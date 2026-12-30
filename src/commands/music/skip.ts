@@ -1,15 +1,20 @@
+import { SlashCommandBuilder } from "discord.js";
 import { Player } from "@jadestudios/discord-music-player";
-import { Message } from "discord.js";
 import checkMusicConstraints from "../../util/util_checkMusicConstraints";
 import createMusicEmbed from "../../util/util_createMusicEmbed";
 import ICommand from "../command";
+import { CommandContext } from "../context";
 
 export default class Skip implements ICommand {
 	public readonly name: string = 'skip';
 	public readonly description: string = 'Skips a stream';
-	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc: [Player]): void {
+	public addOptions(builder: SlashCommandBuilder): void {
+		builder.addIntegerOption(option => option.setName('count').setDescription('How many songs to skip').setMinValue(1));
+	}
+
+	public async execute(prefix: string, command: string, context: CommandContext, args: string[], misc: [Player]): Promise<void> {
 		const player = misc[0];
-		const queue = checkMusicConstraints(message, player);
+		const queue = await checkMusicConstraints(context, player);
 		if (!queue) return;
 		let index = 0
 		if (args.length > 0){
@@ -17,15 +22,10 @@ export default class Skip implements ICommand {
 			index = Number.isNaN(index) ? 0 : index -1 //default is 0
 		}
 
-		let songs;
-		try {
-			songs = queue.skip(index);
-		} catch (error) {
-			console.error(error);
-		} 
+		const songs = queue.skip(index);
 		
 		if (songs) {
-			message.channel.send({ embeds: [createMusicEmbed(`Skipped: **${songs.name}${index !== 0 ? (' and ' + index + ' others') : ''}**`)] });
+			await context.send({ embeds: [createMusicEmbed(`Skipped: **${songs.name}${index !== 0 ? (' and ' + index + ' others') : ''}**`)] });
 		}
 	}
 }

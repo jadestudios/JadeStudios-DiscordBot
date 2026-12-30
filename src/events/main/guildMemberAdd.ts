@@ -1,6 +1,7 @@
 import { GuildMember } from "discord.js";
 import { RoleHandler } from "../../server/server_RoleHandler";
 import toMemberRecord from "../../util/util_toMemberRecord";
+import { logError } from "../../util/util_logger";
 import IEvent from "../event";
 
 export default class GuildMemberAdd implements IEvent {
@@ -26,7 +27,7 @@ export default class GuildMemberAdd implements IEvent {
 					await member.roles.add(role);
 				}
 			} catch (error) {
-				console.error(error);
+				logError('restoring roles', error);
 			}
 		}
 	}

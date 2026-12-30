@@ -7,6 +7,6 @@ export default class roleOne implements IWord {
 	public readonly name: string = '845856786941607946'; //This is a specific role in the server
 	public async execute(message: Message<true>): Promise<void> {
 		const randomUserID = (message.guild?.members.cache.filter(member => !member.user.bot && member.roles.cache.has('845856786941607946')).random())?.id; 
-		message.channel.send(`<@${randomUserID ? randomUserID : message.author.id}>`);	
+		await message.channel.send(`<@${randomUserID ? randomUserID : message.author.id}>`);	
 	}
 }

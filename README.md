@@ -16,7 +16,9 @@ Rewritten in Typescript. Runs on DiscordJS v14.
 ## Starting out:
 ---
 
-Do !help to get a full help page.
+Do !help or /help to get a full help page.
+
+Every command works with the prefix and as a slash command. The bot registers the slash commands when it starts. If they do not show up, invite the bot again with the scopes bot and applications.commands.
 
 ## Note:
 ---
@@ -82,6 +84,12 @@ Do npm run build and copy the timezones_compact.db to ./prod/configs
 Start the bot via Node.js using npm run start
 
 Add the bot to your server.
+
+## Errors
+---
+When something fails, the bot answers with a report that has a code such as E-1A2B3C. The same bug always has the same code in one build, so search for it in ./prod/logs/errors.log to find the command, the Discord request and the stack trace. Errors without a channel, for example during startup, are only in the log.
+
+The log and the reports are anonymized: ids are replaced by aliases that change with every restart, and names, command arguments, links, emails, IP addresses, tokens and account paths are removed. The log is one JSON object per line. At about 1 MB it becomes errors.old.log, which replaces the one before.
 
 ## Testing
 ---

@@ -1,5 +1,6 @@
-import { Message, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import ICommand from "../command";
+import { CommandContext } from "../context";
 import { TimezoneHandler } from "../../server/server_TimezoneHandler";
 
 export default class HighNoon implements ICommand {
@@ -11,7 +12,7 @@ export default class HighNoon implements ICommand {
 									60, 120, 180, 240, 300, 360, 420,
 									480, 540, 600, 660, 720, 780, 840]
 	
-	public execute(prefix: string, command: string, message: Message<true>): void {
+	public async execute(prefix: string, command: string, context: CommandContext): Promise<void> {
 
 		const utcHour = new Date().getUTCHours();
 		const offset = this.timeOffsets.find(minutes => (utcHour + minutes / 60 + 24) % 24 === 12);
@@ -27,7 +28,7 @@ export default class HighNoon implements ICommand {
 				.setURL(place.url)
 		);
 
-		message.channel.send({content: `It's High Noon in:\n${place.placeMessage}`, components: [button]});
+		await context.send({content: `It's High Noon in:\n${place.placeMessage}`, components: [button]});
 	}
 
 	

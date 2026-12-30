@@ -1,9 +1,11 @@
-import { APIEmbedField, Colors, Message, EmbedBuilder } from "discord.js";
+import { APIEmbedField, Colors, EmbedBuilder, SlashCommandBuilder } from "discord.js";
 import { HostHandler } from "../../server/server_HostHandler";
 import ICommand from "../command";
+import { CommandContext } from "../context";
 import { promise } from "ping";
 import { exec } from "child_process"
 import RestPing from "../../util/util_ping";
+import { logError } from "../../util/util_logger";
 import isValidHost from "../../util/util_isValidHost";
 import { pingAPIaddress } from "../../configs/config.json"
 
@@ -18,7 +20,19 @@ export default class Status implements ICommand {
 		inDocker().then((v) => this.isInDocker = v);
 	}
 
-	public async execute(prefix: string, command: string, message: Message<true>, args: string[]): Promise<void> {
+	public addOptions(builder: SlashCommandBuilder): void {
+		builder.addSubcommand(sub => sub.setName('check').setDescription('Pings all hosts'));
+		builder.addSubcommand(sub => sub.setName('hosts').setDescription('Lists all hosts'));
+		builder.addSubcommand(sub => sub.setName('change').setDescription('Replaces a host')
+			.addStringOption(option => option.setName('original').setDescription('Current host').setRequired(true))
+			.addStringOption(option => option.setName('new').setDescription('New host').setRequired(true)));
+		builder.addSubcommand(sub => sub.setName('add').setDescription('Adds a host')
+			.addStringOption(option => option.setName('host').setDescription('Hostname or IP address').setRequired(true)));
+		builder.addSubcommand(sub => sub.setName('remove').setDescription('Removes a host')
+			.addStringOption(option => option.setName('host').setDescription('Hostname or IP address').setRequired(true)));
+	}
+
+	public async execute(prefix: string, command: string, context: CommandContext, args: string[]): Promise<void> {
 
 		const invalidMessage = `***Invalid, must be:*** ${prefix}${command} hosts
 								${prefix}${command} change <Original Host> <New Host>
@@ -26,9 +40,9 @@ export default class Status implements ICommand {
 								${prefix}${command} remove <Host>`;
 
 
-		const hostHandler = new HostHandler(`${message.guildId}.db`);
+		const hostHandler = new HostHandler(`${context.guild.id}.db`);
 
-		if (args.length === 0) {
+		if (args.length === 0 || args[0].toLowerCase() === 'check') {
 			const restAPI = this.isInDocker ? new RestPing(pingAPIaddress) : null;
 			const results = await Promise.all(hostHandler.getHosts().slice(0, MAX_HOSTS).map(host => this.checkHost(host, restAPI)));
 			const isDead = results.some(result => result.isDead);
@@ -40,7 +54,7 @@ export default class Status implements ICommand {
 				.addFields({ name: 'Discord API', value: 'Connected', inline: false }, ...results.map(result => result.field))
 				.setTimestamp();
 
-			message.channel.send({ embeds: [currentEmbed] });
+			await context.send({ embeds: [currentEmbed] });
 
 		} else {
 			switch (args[0].toLowerCase()) {
@@ -50,26 +64,26 @@ export default class Status implements ICommand {
 					hostHandler.getHosts().forEach(host => {
 						toPrint += `${host}\n`;
 					});
-					message.channel.send(toPrint);
+					await context.send(toPrint);
 
 					break;
 				}
 
 				case 'change': {
 					if (args.length < 3) {
-						message.channel.send('Please indicate new/ old hosts');
+						await context.send('Please indicate new/ old hosts');
 						return
 					}
 
 					if (!isValidHost(args[2])) {
-						message.channel.send('Hosts must be a plain hostname or IP address');
+						await context.send('Hosts must be a plain hostname or IP address');
 						return;
 					}
 
 					if (hostHandler.replaceHost(args[1], args[2])) {
-						message.channel.send(`Changed host ${args[1]} to ${args[2]}`);
+						await context.send(`Changed host ${args[1]} to ${args[2]}`);
 					} else {
-						message.channel.send(`Failed to change host`);
+						await context.send(`Failed to change host`);
 					}
 
 					break;
@@ -77,19 +91,19 @@ export default class Status implements ICommand {
 
 				case 'add': {
 					if (!isValidHost(args[1])) {
-						message.channel.send('Hosts must be a plain hostname or IP address');
+						await context.send('Hosts must be a plain hostname or IP address');
 						return;
 					}
 
 					if (hostHandler.getHosts().length >= MAX_HOSTS) {
-						message.channel.send(`Only ${MAX_HOSTS} hosts are supported`);
+						await context.send(`Only ${MAX_HOSTS} hosts are supported`);
 						return;
 					}
 
 					if (hostHandler.addHost(args[1])) {
-						message.channel.send(`Added host: ${args[1]}`);
+						await context.send(`Added host: ${args[1]}`);
 					} else {
-						message.channel.send(`Failed to add host`);
+						await context.send(`Failed to add host`);
 					}
 
 					break;
@@ -97,16 +111,16 @@ export default class Status implements ICommand {
 
 				case 'remove': {
 					if (hostHandler.deleteHost(args[1])) {
-						message.channel.send(`Deleted host: ${args[1]}`);
+						await context.send(`Deleted host: ${args[1]}`);
 					} else {
-						message.channel.send(`Failed to delete host`);
+						await context.send(`Failed to delete host`);
 					}
 
 					break;
 				}
 
 				default:
-					message.channel.send(invalidMessage);
+					await context.send(invalidMessage);
 					break;
 			}
 		}
@@ -124,7 +138,8 @@ export default class Status implements ICommand {
 			return res.alive
 				? { field: field(` Success -> ${res.avg} ms`), isDead: false }
 				: { field: field(' Failed '), isDead: true };
-		} catch {
+		} catch (error) {
+			logError('ping', error, [host]);
 			return { field: field(' Error '), isDead: false };
 		}
 	}

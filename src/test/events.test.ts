@@ -91,7 +91,7 @@ describe('messageCreate', () => {
 		const fake = fakeMessage(`${prefix}pin list`);
 		(fake.message.guild.channels as any).resolve = () => { throw new Error('broken'); };
 		await new MessageCreate().execute(fake.message, {});
-		assert.deepEqual(fake.replies, ['Failed to execute command']);
+		assert.match(fake.sent[0].embeds[0].toJSON().description, /pin[^]*Code: \*\*E-[0-9A-F]{6}[^]*broken/);
 	});
 
 	it('deletes pin notices only when an archive channel is set', async () => {

@@ -1,5 +1,9 @@
 import { Message, MessageType } from "discord.js";
 import getCommands from "../../commands/command_index";
+import { MessageContext } from "../../commands/context";
+import runCommand, { namesOf } from "../../commands/run_command";
+import createErrorReport from "../../util/util_createErrorReport";
+import { withErrorReport } from "../../util/util_logger";
 import IEvent from "../event";
 import { prefix } from "../../configs/config.json"
 import { PinHandler } from "../../server/server_PinHandler";
@@ -11,9 +15,10 @@ const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export default class MessageCreate implements IEvent {
 	public readonly name: string = 'messageCreate';
 	public readonly once: boolean = false;
-	private readonly commands = getCommands();
 	private readonly words = getWords();
 	private prefixRegex?: RegExp; //Needs the id of the bot, so it is made on the first message
+
+	constructor(private readonly commands = getCommands()) { }
 
 	public async execute(...args: any[]): Promise<void> {
 		const message = <Message>args[0];
@@ -35,21 +40,20 @@ export default class MessageCreate implements IEvent {
 		if (!matchedPrefix) { //Words are only checked if there is no prefix
 			const [words, wordRegex] = this.words;
 			const matchedWord = wordRegex.exec(message.content.toLowerCase());
-			if (matchedWord) {
-				await words.get(matchedWord[0])?.execute(message, [player]);
-			}
+			const word = matchedWord && words.get(matchedWord[0]);
+			if (!word) return;
+
+			const context = new MessageContext(message);
+			await withErrorReport(
+				{ name: 'trigger word', guildID: message.guild.id, privateText: [message.content, ...namesOf(context)] },
+				() => word.execute(message, [player]),
+				errors => context.send({ embeds: [createErrorReport('trigger word', errors)] })
+			);
 			return;
 		}
 
 		const messageArgs = message.content.slice(matchedPrefix[0].length).trim().split(/ +/);
-		const command = messageArgs.shift()?.toLowerCase();
-		if (!command) return;
-
-		try {
-			await this.commands.get(command)?.execute(prefix, command, message, messageArgs, [player]);
-		} catch (error) {
-			console.error(error);
-			await message.reply('Failed to execute command');
-		}
+		const command = this.commands.get(messageArgs.shift()?.toLowerCase() ?? '');
+		if (command) await runCommand(command, prefix, new MessageContext(message), messageArgs, player);
 	}
 }

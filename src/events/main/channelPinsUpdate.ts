@@ -1,6 +1,8 @@
 import { TextChannel } from "discord.js";
 import { PinHandler } from "../../server/server_PinHandler";
 import archivePins from "../../util/util_archivePins";
+import createErrorReport from "../../util/util_createErrorReport";
+import { withErrorReport } from "../../util/util_logger";
 import IEvent from "../event";
 
 export default class ChannelPinsUpdate implements IEvent {
@@ -14,6 +16,12 @@ export default class ChannelPinsUpdate implements IEvent {
 		if (!pinHandler.hasChannel(channel.id)) return;
 
 		const archive = <TextChannel | null>channel.guild.channels.resolve(pinHandler.getArchiveChannel());
-		if (archive) await archivePins(channel, archive);
+		if (!archive) return;
+
+		await withErrorReport(
+			{ name: 'archiving pins', guildID: channel.guild.id, privateText: [channel.name, channel.guild.name] },
+			() => archivePins(channel, archive),
+			errors => channel.send({ embeds: [createErrorReport('archiving pins', errors)] })
+		);
 	}
 }

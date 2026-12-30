@@ -1,6 +1,7 @@
-import { Message } from "discord.js";
+import { Message, SlashCommandBuilder } from "discord.js";
 import IWord from "../word";
 import ICommand from "../../commands/command";
+import { CommandContext } from "../../commands/context";
 
 export class RandomCaseWord implements IWord {
 	public readonly name: string = '(([ ][/]\\b([{1}s]))$|([/]\\b([{1}s]))$)'; // '/s or ' /s'
@@ -11,7 +12,7 @@ export class RandomCaseWord implements IWord {
 		const args: string[] = string[0].split(' ');
 		if (args.length === 0) return;
 
-		message.channel.send(randomCaseGen(args));
+		await message.channel.send(randomCaseGen(args));
 	}
 
 }
@@ -20,9 +21,13 @@ export class RandomCaseCommand implements ICommand {
 	public readonly name: string = "s";
 	public readonly description: string = "makes your sentences all wobbly";
 
-	public async execute(prefix: string, command: string, message: Message<true>, args: string[]): Promise<void> {
+	public addOptions(builder: SlashCommandBuilder): void {
+		builder.addStringOption(option => option.setName('sentence').setDescription('What to change').setRequired(true));
+	}
+
+	public async execute(prefix: string, command: string, context: CommandContext, args: string[]): Promise<void> {
 		if (args.length === 0) return;
-		message.channel.send(randomCaseGen(args));
+		await context.send(randomCaseGen(args));
 	}
 }
 

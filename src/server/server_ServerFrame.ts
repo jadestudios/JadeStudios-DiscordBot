@@ -1,6 +1,7 @@
 import path from 'path';
 import fs from 'fs';
 import Database from 'better-sqlite3';
+import { logError } from '../util/util_logger';
 
 /**
  * Basic class for server handlers
@@ -54,7 +55,8 @@ export default class ServerFrame {
 			db = new Database(this.filePath, { fileMustExist: !create });
 			return action(db);
 		} catch (error) {
-			console.error(error);
+			//Duplicates are expected and callers handle them
+			if (!String((error as { code?: unknown }).code).startsWith('SQLITE_CONSTRAINT')) logError('database', error);
 			return fallback;
 		} finally {
 			db?.close();

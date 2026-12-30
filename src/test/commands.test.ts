@@ -4,6 +4,8 @@ import { Player, RepeatMode, StreamFilters } from '@jadestudios/discord-music-pl
 import { ButtonStyle, Colors } from 'discord.js';
 import { promise } from 'ping';
 import getCommands from '../commands/command_index';
+import { MessageContext } from '../commands/context';
+import runCommand from '../commands/run_command';
 import { HostHandler } from '../server/server_HostHandler';
 import { PinHandler } from '../server/server_PinHandler';
 import { UserHandler } from '../server/server_UserHandler';
@@ -15,7 +17,7 @@ const commands = getCommands();
 async function run(name: string, args: string[] = [], fake: FakeMessage = fakeMessage(), player?: unknown) {
 	const command = commands.get(name);
 	assert.ok(command, `${name} is not registered`);
-	await command.execute('!', name, fake.message, args, [player as Player]);
+	await runCommand(command, '!', new MessageContext(fake.message), args, player as Player);
 	return fake;
 }
 
@@ -61,6 +63,14 @@ describe('simple commands', () => {
 		assert.match(fake.dms[0].content, /!remindme/);
 		assert.equal(fake.dms[0].components[0].toJSON().components[0].style, ButtonStyle.Link);
 		assert.equal(fake.replies.length, 1);
+	});
+
+	it('help only hides the error for closed DMs', async t => {
+		const log = t.mock.method(console, 'error', () => undefined);
+		const failing = (error: Error) => fakeMessage('', { author: { id: '1', send: async () => { throw error; } } });
+		assert.deepEqual((await run('help', [], failing(Object.assign(new Error('closed'), { code: 50007 })))).replies, ['Unable to send DM']);
+		assert.equal(log.mock.callCount(), 0);
+		assert.match(embedOf((await run('help', [], failing(new Error('offline')))).sent[0]).description, /offline/);
 	});
 
 	it('s keeps the letters and changes only their case', async () => {
@@ -180,6 +190,7 @@ describe('pin', () => {
 			const { fake, state } = setup(async () => { throw new Error('Missing Permissions'); });
 			await run('pin', ['force'], fake);
 			assert.equal(state.unpinned, 0);
+			assert.match(embedOf(fake.sent[0]).description, /!pin[^]*E-[0-9A-F]{6}[^]*Missing Permissions/);
 		});
 
 		it('does not archive twice when unpinning triggers it again', async () => {

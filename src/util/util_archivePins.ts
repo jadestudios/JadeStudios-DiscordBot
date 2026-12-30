@@ -1,5 +1,6 @@
 import { TextChannel } from "discord.js";
 import createPinEmbed from "./util_createPinEmbed";
+import { logError } from "./util_logger";
 
 //Unpinning triggers channelPinsUpdate again, so channels that are in progress are skipped
 const inProgress = new Set<string>();
@@ -20,11 +21,11 @@ export default async function archivePins(channel: TextChannel, archive: TextCha
 				await archive.send({ embeds: [createPinEmbed(message, channel.name)], files: [...message.attachments.values()] });
 				await message.unpin();
 			} catch (error) {
-				console.error(error);
+				logError('archiving pins', error);
 			}
 		}
 	} catch (error) {
-		console.error(error);
+		logError('archiving pins', error);
 	} finally {
 		inProgress.delete(channel.id);
 	}

@@ -1,41 +1,35 @@
 import { Player, Queue } from "@jadestudios/discord-music-player";
-import { Message } from "discord.js";
+import { CommandContext } from "../commands/context";
 import createMusicEmbed from "./util_createMusicEmbed";
 
 /**
  * Checks all the typical issues when starting a music stream
- * @param message 
+ * @param context 
  * @param player DMP player
  * @returns undefined on fail, Queue on success
  */
-export default function checkMusicConstraints(message: Message<true>, player: Player): undefined | Queue{
-	if (message.member == null || message.guild.members.me == null) return undefined;
+export default async function checkMusicConstraints(context: CommandContext, player: Player): Promise<undefined | Queue> {
+	if (context.member == null || context.guild.members.me == null) return undefined;
 
-		if (!message.member.voice.channel) {
-			message.channel.send({embeds: [createMusicEmbed("Please join a voice channel and try again")]});
+		if (!context.member.voice.channel) {
+			await context.send({embeds: [createMusicEmbed("Please join a voice channel and try again")]});
 			return undefined;
 		}
 
-		if (message.guild.members.me.voice.channel && message.member.voice.channel.id !== message.guild.members.me.voice.channel.id) {
-			message.channel.send({embeds: [createMusicEmbed(`We're not in the same voice channel`)]});
+		if (context.guild.members.me.voice.channel && context.member.voice.channel.id !== context.guild.members.me.voice.channel.id) {
+			await context.send({embeds: [createMusicEmbed(`We're not in the same voice channel`)]});
 			return undefined;
 		}
 
-		let queue; 
-		
-		try {
-			queue = player.getQueue(message.guild.id);
-		} catch (error) {
-			console.error(error);
-		}
+		const queue = player.getQueue(context.guild.id);
 
 		if (typeof queue === 'undefined'){
-			message.channel.send({embeds: [createMusicEmbed(`There is no music playing`)]});
+			await context.send({embeds: [createMusicEmbed(`There is no music playing`)]});
 			return undefined;
 		}
 
 		if (!queue.isPlaying){
-			message.channel.send({embeds: [createMusicEmbed(`There is no music playing`)]});
+			await context.send({embeds: [createMusicEmbed(`There is no music playing`)]});
 			return undefined;
 		}
 
