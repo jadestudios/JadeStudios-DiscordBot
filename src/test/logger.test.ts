@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, it, mock } from 'node:test';
-import { DMPError, DMPErrors } from '@jadestudios/discord-music-player';
+import { JukeboxError, JukeboxErrors } from '@jadestudios/jukebox';
 import { PinHandler } from '../server/server_PinHandler';
 import PlayerError from '../events/music/error';
 import createErrorReport from '../util/util_createErrorReport';
@@ -136,16 +136,16 @@ describe('player errors', () => {
 
 	it('are sent to the channel of the queue', async () => {
 		const sent: any[] = [];
-		await new PlayerError().execute(DMPErrors.SEARCH_NULL, queueWith(sent));
-		assert.match(sent[0].embeds[0].toJSON().description, /no YouTube song/);
+		await new PlayerError().execute('message', queueWith(sent), new JukeboxError(JukeboxErrors.SEARCH_NULL));
+		assert.match(sent[0].embeds[0].toJSON().description, /No song was found/);
 	});
 
 	it('are reported once when a command causes them', async () => {
 		const sent: any[] = [];
 		const reports: LoggedError[][] = [];
 		await withErrorReport({ name: '!play' }, async () => {
-			await new PlayerError().execute(new Error('Video unavailable'), queueWith(sent));
-			throw new DMPError(DMPErrors.UNKNOWN);
+			await new PlayerError().execute('message', queueWith(sent), new Error('Video unavailable'));
+			throw new JukeboxError(JukeboxErrors.UNKNOWN);
 		}, async errors => { reports.push(errors); });
 		assert.equal(sent.length, 0);
 		assert.deepEqual(reports[0].map(error => error.message), ['Video unavailable']);

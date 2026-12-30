@@ -1,4 +1,4 @@
-import { DMPErrorMessages, DMPErrors, Queue } from "@jadestudios/discord-music-player";
+import { Queue } from "@jadestudios/jukebox";
 import createErrorReport from "../../util/util_createErrorReport";
 import { logError } from "../../util/util_logger";
 import { QueueData } from "../../util/util_customTypes";
@@ -8,8 +8,8 @@ export default class PlayerError implements IEvent {
 	public readonly name: string = 'error';
 	public readonly once: boolean = false;
 	public async execute(...args: any[]): Promise<void> {
-		//The player emits its own error codes as well as real errors
-		const error = DMPErrorMessages[args[0] as DMPErrors] ?? args[0];
+		//The third argument is the error itself, which knows more than the message
+		const error = args[2] ?? args[0];
 		const queue = args[1] as Queue;
 		const logged = logError('music player', error);
 		if (logged.willBeReported) return; //A command is running and answers with it

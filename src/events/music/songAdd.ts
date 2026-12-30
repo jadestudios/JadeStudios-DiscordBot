@@ -1,4 +1,4 @@
-import { Queue, Song } from "@jadestudios/discord-music-player";
+import { Queue, Song } from "@jadestudios/jukebox";
 import createMusicEmbed from "../../util/util_createMusicEmbed";
 import { QueueData } from "../../util/util_customTypes";
 import IEvent from "../event";

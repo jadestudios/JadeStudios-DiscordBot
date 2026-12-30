@@ -1,4 +1,4 @@
-import { Player } from "@jadestudios/discord-music-player";
+import { Player } from "@jadestudios/jukebox";
 import { Message } from "discord.js";
 
 export default interface IWord {

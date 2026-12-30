@@ -1,4 +1,4 @@
-import { Player } from '@jadestudios/discord-music-player';
+import { Player } from '@jadestudios/jukebox';
 import { token } from './configs/config.json';
 import registerEvents from './events/event_index';
 import createClient from './util/util_createClient';
@@ -20,6 +20,9 @@ const player = new Player(client, {
 	deafenOnJoin: true,
 	timeout: 35000,
 });
+
+//Without yt-dlp most songs cannot be played
+player.on('ytDlpError', error => logError('yt-dlp update', error));
 
 //Registers all events
 registerEvents(client, player);

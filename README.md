@@ -34,10 +34,9 @@ There is a timezone file in /configs. It has been pruned of DST locations.
 * Node.js v26 LTS or newer (includes npm 11)
 * External Node modules:
     * discord.js v14
-    * @discordjs/voice
     * axios
     * better-sqlite3
-    * @jadestudios/discord-music-player
+    * @jadestudios/jukebox and @jadestudios/walkie. jukebox installs yt-dlp by itself, and needs no FFmpeg
     * ping
 
 ## Functionality

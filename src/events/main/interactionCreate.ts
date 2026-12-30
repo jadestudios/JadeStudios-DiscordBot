@@ -1,4 +1,4 @@
-import { Player } from "@jadestudios/discord-music-player";
+import { Player } from "@jadestudios/jukebox";
 import { AutocompleteInteraction, ChatInputCommandInteraction, Events, Interaction, MessageFlags } from "discord.js";
 import getCommands from "../../commands/command_index";
 import { InteractionContext } from "../../commands/context";

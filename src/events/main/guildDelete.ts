@@ -1,4 +1,4 @@
-import { getVoiceConnection } from "@discordjs/voice";
+import { getVoiceConnection } from "@jadestudios/walkie";
 import { Guild } from "discord.js";
 import { Server } from "../../server/server_Server";
 import IEvent from "../event";

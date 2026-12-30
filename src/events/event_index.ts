@@ -1,4 +1,4 @@
-import { Player, PlayerEvents } from "@jadestudios/discord-music-player";
+import { Player, PlayerEvents } from "@jadestudios/jukebox";
 import { Client, ClientEvents } from "discord.js";
 import { logError, withErrorReport } from "../util/util_logger";
 import IEvent from "./event";

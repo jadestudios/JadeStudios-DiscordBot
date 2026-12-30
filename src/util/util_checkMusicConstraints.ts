@@ -1,11 +1,11 @@
-import { Player, Queue } from "@jadestudios/discord-music-player";
+import { Player, Queue } from "@jadestudios/jukebox";
 import { CommandContext } from "../commands/context";
 import createMusicEmbed from "./util_createMusicEmbed";
 
 /**
  * Checks all the typical issues when starting a music stream
  * @param context 
- * @param player DMP player
+ * @param player Jukebox player
  * @returns undefined on fail, Queue on success
  */
 export default async function checkMusicConstraints(context: CommandContext, player: Player): Promise<undefined | Queue> {

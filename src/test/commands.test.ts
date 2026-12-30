@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
-import { Player, RepeatMode, StreamFilters } from '@jadestudios/discord-music-player';
+import { Player, RepeatMode, StreamFilters } from '@jadestudios/jukebox';
 import { ButtonStyle, Colors } from 'discord.js';
 import { promise } from 'ping';
 import getCommands from '../commands/command_index';

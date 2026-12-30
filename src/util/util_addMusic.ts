@@ -1,4 +1,4 @@
-import { Player, Queue, StreamFilters, StreamFiltersName, Utils } from "@jadestudios/discord-music-player";
+import { Player, Queue, StreamFilters, StreamFiltersName, Utils } from "@jadestudios/jukebox";
 import { MessageCreateOptions } from "discord.js";
 import { CommandContext } from "../commands/context";
 import musicWarningMessages from "./util_musicWarningMessages";
@@ -18,7 +18,7 @@ export default async function addMusic(args: string[], context: CommandContext, 
 
 	const queue = await joinQueue(context, player);
 
-	if (Utils.isListLink(args[0])[0]){
+	if (Utils.getListProvider(args[0])){
 		await playPlaylist([args[0]], queue, customContent);
 	}else{
 		await playSong(args, queue, customContent)
@@ -58,10 +58,8 @@ async function playSong(args: string[], queue: Queue, customContent?: MessageCre
 		}
 	}
 
-	const song = await queue.play(args.join(" "), {filters});
-	song.setData({
-		content: customContent
-	});
+	//The song may start before play() is done, so the data has to come with it
+	await queue.play(args.join(" "), {filters, data: {content: customContent}});
 }
 
 /**

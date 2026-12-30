@@ -1,8 +1,8 @@
-import { Player } from "@jadestudios/discord-music-player";
+import { Player } from "@jadestudios/jukebox";
 import createMusicEmbed from "../../util/util_createMusicEmbed";
 import ICommand from "../command";
 import { CommandContext } from "../context";
-import { getVoiceConnection } from '@discordjs/voice';
+import { getVoiceConnection } from '@jadestudios/walkie';
 
 export default class Leave implements ICommand {
 	public readonly name: string = 'leave';

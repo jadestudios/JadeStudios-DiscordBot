@@ -4,7 +4,7 @@ import fs from "fs";
 import { isIP } from "net";
 import os from "os";
 import path from "path";
-import { DMPError } from "@jadestudios/discord-music-player";
+import { JukeboxError } from "@jadestudios/jukebox";
 import { token } from "../configs/config.json";
 
 const MAX_LOG_SIZE = 1_000_000; //Bytes. One older file of this size is kept as well
@@ -163,7 +163,7 @@ export async function withErrorReport(
 			await action();
 		} catch (error) {
 			//The player emits an error with more details right before it throws
-			if (!(error instanceof DMPError && scope.errors.length > 0)) logError(name, error);
+			if (!(error instanceof JukeboxError && scope.errors.length > 0)) logError(name, error);
 		}
 
 		scope.open = false;

@@ -1,4 +1,4 @@
-import { Player } from "@jadestudios/discord-music-player";
+import { Player } from "@jadestudios/jukebox";
 import { SlashCommandBuilder } from "discord.js";
 import { CommandContext } from "./context";
 

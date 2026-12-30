@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { Player } from '@jadestudios/discord-music-player';
+import { Player } from '@jadestudios/jukebox';
 import { Events, MessageType } from 'discord.js';
 import { prefix } from '../configs/config.json';
 import registerEvents from '../events/event_index';
@@ -26,11 +26,33 @@ describe('event registration', () => {
 
 	it('attaches to a real client and player without logging in', async () => {
 		const client = createClient();
-		const player = new Player(client);
+		const player = new Player(client, { installYtDlp: false });
 		registerEvents(client, player);
 		assert.equal(client.listenerCount(Events.MessageCreate), 1);
 		assert.equal(client.listenerCount(Events.ClientReady), 1);
 		assert.equal(player.listenerCount('songFirst'), 1);
+		await client.destroy();
+	});
+});
+
+describe('song announcements', () => {
+	it('announce every song once, with the content of the command', async () => {
+		const client = createClient();
+		const player = new Player(client, { installYtDlp: false });
+		registerEvents(client, player);
+		const { message, sent } = fakeMessage();
+		const queue = { data: { channel: Object.assign(message.channel, { guild: message.guild }) } } as any;
+		const first = { name: 'first', firstTimeInQueue: false, data: { content: 'custom' } } as any;
+		const second = { name: 'second', firstTimeInQueue: true } as any;
+
+		player.emit('songFirst', queue, first);
+		player.emit('songChanged', queue, second, first);
+		player.emit('songChanged', queue, { ...second, firstTimeInQueue: false }, second); //A repeated song
+		await new Promise(setImmediate);
+
+		assert.equal(sent.length, 2);
+		assert.equal(sent[0], 'custom');
+		assert.match(sent[1].embeds[0].toJSON().description, /Now Playing: second/);
 		await client.destroy();
 	});
 });

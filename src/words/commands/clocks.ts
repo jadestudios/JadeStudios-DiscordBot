@@ -1,5 +1,5 @@
 import { Message } from "discord.js";
-import { Player } from "@jadestudios/discord-music-player";
+import { Player } from "@jadestudios/jukebox";
 import addMusic from "../../util/util_addMusic";
 import IWord from "../word";
 import ICommand from "../../commands/command";

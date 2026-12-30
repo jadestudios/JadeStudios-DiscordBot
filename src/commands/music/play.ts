@@ -1,5 +1,5 @@
 import { SlashCommandBuilder } from "discord.js";
-import { Player, StreamFilters } from "@jadestudios/discord-music-player";
+import { Player, StreamFilters } from "@jadestudios/jukebox";
 import addMusic from "../../util/util_addMusic";
 import ICommand from "../command";
 import { CommandContext } from "../context";

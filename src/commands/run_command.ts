@@ -1,4 +1,4 @@
-import { Player } from "@jadestudios/discord-music-player";
+import { Player } from "@jadestudios/jukebox";
 import createErrorReport from "../util/util_createErrorReport";
 import { withErrorReport } from "../util/util_logger";
 import ICommand from "./command";

@@ -8,7 +8,7 @@ import IEvent from "../event";
 import { prefix } from "../../configs/config.json"
 import { PinHandler } from "../../server/server_PinHandler";
 import getWords from "../../words/word_index";
-import { Player } from "@jadestudios/discord-music-player";
+import { Player } from "@jadestudios/jukebox";
 
 const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

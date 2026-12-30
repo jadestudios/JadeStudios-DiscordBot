@@ -1,4 +1,4 @@
-import { StreamFilters } from "@jadestudios/discord-music-player";
+import { StreamFilters } from "@jadestudios/jukebox";
 import createMusicEmbed from "../../util/util_createMusicEmbed";
 import ICommand from "../command";
 import { CommandContext } from "../context";
