@@ -35,6 +35,13 @@
   "overrides": {
     "@discordjs/voice": "$@discordjs/voice",
     "axios": "$axios",
-    "@discordjs/opus": "^0.11.0"
+    "@discordjs/opus": "^0.11.0",
+    "parse5": "^8.1.1"
+  },
+  "allowScripts": {
+    "@discordjs/opus": true,
+    "ffmpeg-static": true,
+    "esbuild": true,
+    "better-sqlite3": false
   }
 }

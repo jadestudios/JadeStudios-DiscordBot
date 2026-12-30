@@ -29,7 +29,7 @@ There is a timezone file in /configs. It has been pruned of DST locations.
 
 ## Dependencies
 ---
-* Node.js v22.13+
+* Node.js v22.13+ and npm 11+ (Node.js 24 LTS includes both)
 * External Node modules:
     * discord.js v14
     * @discordjs/voice

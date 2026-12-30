@@ -57,7 +57,7 @@ async function playSong(args: string[], queue: Queue, customContent?: MessageCre
 	let filters: [string] | undefined;
 	if (args.length > 1){
 		const filter = args[args.length - 1];
-		if (filter in StreamFilters){
+		if (Object.hasOwn(StreamFilters, filter)){
 			filters = [StreamFilters[filter as StreamFiltersName]];
 			args.pop()
 		}

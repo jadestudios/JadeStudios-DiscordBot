@@ -4,7 +4,10 @@ import ICommand from "../command";
 import { promise } from "ping";
 import { exec } from "child_process"
 import RestPing from "../../util/util_ping";
+import isValidHost from "../../util/util_isValidHost";
 import { pingAPIaddress } from "../../configs/config.json"
+
+const MAX_HOSTS = 24; //An embed has up to 25 fields and one is used for the Discord API
 
 export default class Status implements ICommand {
 	public readonly name: string = 'status';
@@ -27,7 +30,7 @@ export default class Status implements ICommand {
 
 		if (args.length === 0) {
 			const restAPI = this.isInDocker ? new RestPing(pingAPIaddress) : null;
-			const results = await Promise.all(hostHandler.getHosts().map(host => this.checkHost(host, restAPI)));
+			const results = await Promise.all(hostHandler.getHosts().slice(0, MAX_HOSTS).map(host => this.checkHost(host, restAPI)));
 			const isDead = results.some(result => result.isDead);
 
 			const currentEmbed = new EmbedBuilder()
@@ -58,6 +61,11 @@ export default class Status implements ICommand {
 						return
 					}
 
+					if (!isValidHost(args[2])) {
+						message.channel.send('Hosts must be a plain hostname or IP address');
+						return;
+					}
+
 					if (hostHandler.replaceHost(args[1], args[2])) {
 						message.channel.send(`Changed host ${args[1]} to ${args[2]}`);
 					} else {
@@ -68,6 +76,16 @@ export default class Status implements ICommand {
 				}
 
 				case 'add': {
+					if (!isValidHost(args[1])) {
+						message.channel.send('Hosts must be a plain hostname or IP address');
+						return;
+					}
+
+					if (hostHandler.getHosts().length >= MAX_HOSTS) {
+						message.channel.send(`Only ${MAX_HOSTS} hosts are supported`);
+						return;
+					}
+
 					if (hostHandler.addHost(args[1])) {
 						message.channel.send(`Added host: ${args[1]}`);
 					} else {
@@ -100,6 +118,7 @@ export default class Status implements ICommand {
 	 */
 	private async checkHost(host: string, restAPI: RestPing | null): Promise<{ field: APIEmbedField, isDead: boolean }> {
 		const field = (value: string) => ({ name: `Connection to: ${host}`, value, inline: false });
+		if (!isValidHost(host)) return { field: field(' Invalid host '), isDead: false }; //Saved before hosts were checked
 		try {
 			const res = restAPI ? await restAPI.getPingResponse(host) : await promise.probe(host);
 			return res.alive

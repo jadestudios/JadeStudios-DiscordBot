@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
-import { Player, RepeatMode } from '@jadestudios/discord-music-player';
+import { Player, RepeatMode, StreamFilters } from '@jadestudios/discord-music-player';
 import { ButtonStyle, Colors } from 'discord.js';
 import { promise } from 'ping';
 import getCommands from '../commands/command_index';
@@ -200,6 +200,36 @@ describe('status', () => {
 		assert.deepEqual(new HostHandler(DB_NAME).getHosts().sort(), ['google.com', 'yahoo.com']);
 	});
 
+	it('never passes ping options or URLs to the ping program', async t => {
+		const probed: string[] = [];
+		t.mock.method(promise, 'probe', async (host: string) => { probed.push(host); return { alive: true, avg: '1' }; });
+		for (const bad of ['-t', '--help', '/etc', 'a b', 'http://example.com', '../x', 'example.com;ls', '']) {
+			assert.match((await run('status', ['add', bad])).sent[0], /plain hostname/, bad);
+			assert.match((await run('status', ['change', 'google.com', bad])).sent[0], /plain hostname/, bad);
+		}
+		assert.match((await run('status', ['add'])).sent[0], /plain hostname/);
+
+		new HostHandler(DB_NAME).addHost('-t'); //As if saved by an older version
+		const embed = embedOf((await run('status')).sent[0]);
+		assert.match(embed.fields.find((f: any) => f.name.endsWith('-t')).value, /Invalid host/);
+		assert.deepEqual(probed.sort(), ['google.com', 'yahoo.com']);
+	});
+
+	it('accepts hostnames and IP addresses', async () => {
+		for (const good of ['localhost', 'my-site.co.uk', '8.8.8.8', '2001:4860:4860::8888']) {
+			assert.match((await run('status', ['add', good])).sent[0], /Added host/, good);
+		}
+	});
+
+	it('stays within the embed limit', async t => {
+		t.mock.method(promise, 'probe', async () => ({ alive: true, avg: '1' }));
+		const handler = new HostHandler(DB_NAME);
+		for (let i = 0; i < 22; i++) handler.addHost(`host${i}.com`);
+		assert.match((await run('status', ['add', 'extra.com'])).sent[0], /Only 24/);
+		handler.addHost('extra.com');
+		assert.equal(embedOf((await run('status')).sent[0]).fields.length, 25);
+	});
+
 	it('reports hosts that are down', async t => {
 		t.mock.method(promise, 'probe', async (host: string) => ({ alive: host === 'google.com', avg: '10' }));
 		const embed = embedOf((await run('status')).sent[0]);
@@ -228,6 +258,19 @@ describe('music commands', () => {
 		const fake = inVoice();
 		(fake.message.guild.members.me as any).voice.channel = { id: '8' };
 		assert.match(embedOf((await run('stop', [], fake, playerWith({}))).sent[0]).description, /same voice channel/);
+	});
+
+	it('only accepts real filter names', async () => {
+		const played: any[] = [];
+		const player = {
+			createQueue: () => ({
+				join: async () => undefined,
+				play: async (search: string, options: any) => { played.push([search, options.filters]); return { setData: () => undefined }; },
+			}),
+		};
+		await run('play', ['song', 'constructor'], inVoice(), player);
+		await run('play', ['song', 'nightcore'], inVoice(), player);
+		assert.deepEqual(played, [['song constructor', undefined], ['song', [StreamFilters.nightcore]]]);
 	});
 
 	it('seeks in HH:MM:SS, MM:SS and seconds', async () => {

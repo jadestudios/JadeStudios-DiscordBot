@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { Player } from '@jadestudios/discord-music-player';
-import { Client, Events, GatewayIntentBits, MessageType } from 'discord.js';
+import { Events, MessageType } from 'discord.js';
 import { prefix } from '../configs/config.json';
 import registerEvents from '../events/event_index';
 import getMainEvents from '../events/main/main_event_index';
 import MessageCreate from '../events/main/messageCreate';
 import { PinHandler } from '../server/server_PinHandler';
+import createClient from '../util/util_createClient';
 import { BOT_ID, DB_NAME, fakeMessage, useTempWorkspace } from './helpers';
 
 useTempWorkspace();
@@ -24,12 +25,28 @@ describe('event registration', () => {
 	});
 
 	it('attaches to a real client and player without logging in', async () => {
-		const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+		const client = createClient();
 		const player = new Player(client);
 		registerEvents(client, player);
 		assert.equal(client.listenerCount(Events.MessageCreate), 1);
 		assert.equal(client.listenerCount(Events.ClientReady), 1);
 		assert.equal(player.listenerCount('songFirst'), 1);
+		await client.destroy();
+	});
+});
+
+describe('client', () => {
+	it('never pings @everyone or roles', async () => {
+		const client = createClient();
+		assert.deepEqual(client.options.allowedMentions?.parse, ['users']);
+		await client.destroy();
+	});
+
+	it('survives connection errors', async t => {
+		const log = t.mock.method(console, 'error', () => undefined);
+		const client = createClient();
+		client.emit(Events.Error, new Error('connection lost'));
+		assert.equal(log.mock.callCount(), 1);
 		await client.destroy();
 	});
 });

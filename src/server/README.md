@@ -1,6 +1,5 @@
 Files in this folder deal directly with an SQLite3 db via SQL.
 
-While all of these classes use prepared statements,
-some methods alter the SQL directly.
+All values must be passed as bound parameters (`?`) through `run`, `get` and `all` in server_ServerFrame.ts.
 
-Depending on the use case, the code is prone to SQL injection.
+Never build SQL from user input.

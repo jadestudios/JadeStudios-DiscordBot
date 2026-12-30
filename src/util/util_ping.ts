@@ -8,7 +8,7 @@ export default class RestPing {
 	constructor(private readonly apiIP: string) { }
 
 	public async getPingResponse(url: string): Promise<PingResponse> {
-		const response = await axios.get<PingResponse>(`/ping/${url}`, { baseURL: this.apiIP });
+		const response = await axios.get<PingResponse>(`/ping/${encodeURIComponent(url)}`, { baseURL: this.apiIP, timeout: 10_000 });
 		return response.data;
 	}
 }
