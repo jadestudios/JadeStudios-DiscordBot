@@ -47,7 +47,7 @@ export class HostHandler extends Server {
 		const statement = db.prepare(`DELETE FROM hosts WHERE url = ?`);
 		try {
 			statement.run(url);
-		} catch (error) {
+		} catch {
 			db.close();
 			return 0;
 		}
@@ -92,7 +92,7 @@ export class HostHandler extends Server {
 		let row;
 		try {
 			row = statement.all() as { url: string }[];
-		} catch (error) {
+		} catch {
 			db.close();
 			return [];
 		}

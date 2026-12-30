@@ -92,7 +92,7 @@ export class UserHandler extends Server {
 		let row;
 		try {
 			row = statement.get(name, name);
-		} catch (error) {
+		} catch {
 			db.close();
 			return;
 		}
@@ -113,7 +113,7 @@ export class UserHandler extends Server {
 		let row;
 		try {
 			row = statement.all();
-		} catch (error) {
+		} catch {
 			db.close();
 			return [];
 		}
@@ -229,7 +229,7 @@ export class UserHandler extends Server {
 		const statement = db.prepare(`UPDATE ${table} SET ${column} = ? WHERE userID = ?`);
 		try {
 			statement.run(changeParam, userID);
-		} catch (error) {
+		} catch {
 			db.close();
 			return 0;
 		}
@@ -250,7 +250,7 @@ export class UserHandler extends Server {
 		let row;
 		try {
 			row = statement.get(userID);
-		} catch (error) {
+		} catch {
 			db.close();
 			return;
 		}
@@ -272,7 +272,7 @@ export class UserHandler extends Server {
 		let row;
 		try {
 			row = statement.all(userID);
-		} catch (error) {
+		} catch {
 			db.close();
 			return;
 		}

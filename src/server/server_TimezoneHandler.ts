@@ -31,7 +31,7 @@ export class TimezoneHandler extends ServerFrame {
 			let row;
 			try {
 				row = statement.get(offset);
-			} catch (error) {
+			} catch {
 				db.close();
 				return;
 			}

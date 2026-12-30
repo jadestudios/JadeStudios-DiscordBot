@@ -7,7 +7,7 @@ import ICommand from "../command";
 export default class Pins implements ICommand {
 	public readonly name: string = 'pin';
 	public readonly description: string = 'Archive these pins'
-	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[]): void {
 
 		const invalidMessage = `***Invalid, must be:*** ${prefix}${command} <set|archive|list|remove|force>
 								Please use this command in the channel you want to archive or should archive to`;

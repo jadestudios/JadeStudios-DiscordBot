@@ -50,25 +50,4 @@ export class Server extends ServerFrame {
 			}
 		}
 	}
-
-	/**
-	 * Removes any null values in a table column
-	 * @param table 
-	 * @param column 
-	 * @returns 0 on fail, 1 on success
-	 */
-	protected cleanUpNull(table: string, column: string): 0 | 1 {
-
-		const db = new Database(`${this.getFilePath()}`);
-		const statement = db.prepare(`DELETE FROM ${table} WHERE ${column} IS NULL`);
-		try {
-			statement.run();
-		} catch (error) {
-			db.close();
-			return 0;
-		}
-
-		db.close();
-		return 1;
-	}
 }

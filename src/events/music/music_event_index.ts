@@ -2,7 +2,6 @@ import { Collection } from "discord.js";
 import IEvent from "../event";
 import Error from "./error";
 import SongAdd from "./songAdd";
-import SongChanged from "./songChanged"; //unused
 import SongFirst from "./songFirst";
 
 

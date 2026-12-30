@@ -103,7 +103,7 @@ export class RoleHandler extends UserHandler {
 		let row;
 		try {
 			row = statement.get(userID, role);
-		} catch (error) {
+		} catch {
 			db.close();
 			return 0;
 		}

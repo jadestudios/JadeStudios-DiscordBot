@@ -103,7 +103,7 @@ export class AttributeHandler extends UserHandler {
 		let row;
 		try {
 			row = statement.get(userID, name) as AttributeHandler_Attribute;
-		} catch (error) {
+		} catch {
 			db.close();
 			return;
 		}
@@ -126,7 +126,7 @@ export class AttributeHandler extends UserHandler {
 		let row;
 		try {
 			row = statement.all(name) as AttributeHandler_Attribute[];
-		} catch (error) {
+		} catch {
 			db.close();
 			return [];
 		}

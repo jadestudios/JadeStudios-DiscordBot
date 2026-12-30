@@ -18,7 +18,7 @@ export default class RestPing {
 				if (response.status !== 200)
 					reject('Invalid Status');
 				resolve(response.data);
-			}).catch((error) => {
+			}).catch(() => {
 				reject('Error occurred');
 			});
 		});

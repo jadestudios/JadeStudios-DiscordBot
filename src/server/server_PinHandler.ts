@@ -98,7 +98,7 @@ export class PinHandler extends Server {
 		const statement = db.prepare(`DELETE FROM ${table} WHERE channelID = ?`);
 		try {
 			statement.run(channelID);
-		} catch (error) {
+		} catch {
 			db.close();
 			return 0;
 		}
@@ -129,7 +129,7 @@ export class PinHandler extends Server {
 		let row;
 		try {
 			row = statement.get(channelID);
-		} catch (error) {
+		} catch {
 			db.close();
 			return 0;
 		}
@@ -162,7 +162,7 @@ export class PinHandler extends Server {
 		let row;
 		try {
 			row = statement.all() as PinHandler_Pin[];
-		} catch (error) {
+		} catch {
 			db.close();
 			return [];
 		}
@@ -199,7 +199,7 @@ export class PinHandler extends Server {
 		let row;
 		try {
 			row = statement.get();
-		} catch (error) {
+		} catch {
 			db.close();
 			return 0;
 		}

@@ -10,7 +10,7 @@ auth.iconURL = "https://raw.githubusercontent.com/jadestudios/JadeStudios-Discor
 export default class Filters implements ICommand {
 	public readonly name: string = 'filters';
 	public readonly description: string = 'Shows all the filters';
-	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>): void {
 
 		try {
 			const fields = [{ name: '\u200b', value: '', inline: true },

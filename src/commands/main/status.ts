@@ -17,7 +17,7 @@ export default class Status implements ICommand {
 		inDocker().then((v) => this.isInDocker = v);
 	}
 
-	public async execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): Promise<void> {
+	public async execute(prefix: string, command: string, message: Message<true>, args: string[]): Promise<void> {
 
 		const invalidMessage = `***Invalid, must be:*** ${prefix}${command} hosts
 								${prefix}${command} change <Original Host> <New Host>
@@ -39,14 +39,14 @@ export default class Status implements ICommand {
 				if (restAPI) {
 					try {
 						res = await restAPI.getPingResponse(host) as PingResponse;
-					} catch (error) {
+					} catch {
 						fieldArray.push({ name: `Connection to: ${host}`, value: ' Error ', inline: false });
 					}
 
 				} else {
 					try {
 						res = await promise.probe(host);
-					} catch (error) {
+					} catch {
 						fieldArray.push({ name: `Connection to: ${host}`, value: ' Error ', inline: false });
 					}
 				}
@@ -128,8 +128,8 @@ export default class Status implements ICommand {
 }
 
 function inDocker(): Promise<boolean> {
-	return new Promise((resolve, reject) => {
-		exec(`grep -E -o 'docker|lsc' /proc/1/mounts | head -n 1`, (error, stdout, stderr) => { //Finds first match in linux
+	return new Promise((resolve) => {
+		exec(`grep -E -o 'docker|lsc' /proc/1/mounts | head -n 1`, (error, stdout) => { //Finds first match in linux
 			if (!error){
 				if (stdout.includes('docker') || stdout.includes('lsc')){
 					console.log('In Docker - Using RestPing')

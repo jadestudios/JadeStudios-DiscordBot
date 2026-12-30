@@ -11,7 +11,7 @@ export default class HighNoon implements ICommand {
 									60, 120, 180, 240, 300, 360, 420,
 									480, 540, 600, 660, 720, 780, 840]
 	
-	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>): void {
 
 		const date_ob = new Date();
 		const hour = date_ob.getHours();
