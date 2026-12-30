@@ -4,6 +4,8 @@ import getCommands from "../../commands/command_index";
 import { InteractionContext } from "../../commands/context";
 import runCommand from "../../commands/run_command";
 import { toArgs } from "../../commands/slash_commands";
+import { PANEL_PREFIX } from "../../util/util_PlayerPanel";
+import pressPanelButton from "../../util/util_pressPanelButton";
 import IEvent from "../event";
 
 const MAX_SUGGESTIONS = 25; //Limit of Discord
@@ -21,6 +23,8 @@ export default class InteractionCreate implements IEvent {
 
 		if (interaction.isAutocomplete()) {
 			await this.suggest(interaction);
+		} else if (interaction.isButton()) {
+			if (interaction.customId.startsWith(PANEL_PREFIX)) await pressPanelButton(interaction, player);
 		} else if (interaction.isChatInputCommand()) {
 			await this.runSlashCommand(interaction, player);
 		}

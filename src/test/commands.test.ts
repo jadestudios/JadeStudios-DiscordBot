@@ -34,7 +34,7 @@ describe('command index', () => {
 	it('registers every command under its own name', () => {
 		assert.deepEqual([...commands.keys()].sort(), [
 			'attributes', 'catjam', 'clocks', 'filters', 'help', 'highnoon', 'hilton', 'huh', 'leave', 'loop', 'music',
-			'pause', 'pin', 'ping', 'play', 'queue', 'remindme', 'resume', 's', 'seek', 'shuffle', 'skip', 'status', 'stop', 'toss',
+			'pause', 'pin', 'ping', 'play', 'player', 'queue', 'remindme', 'resume', 's', 'seek', 'shuffle', 'skip', 'status', 'stop', 'toss',
 		]);
 		commands.forEach((command, name) => assert.equal(command.name, name));
 	});
@@ -275,8 +275,9 @@ describe('music commands', () => {
 		const played: any[] = [];
 		const player = {
 			createQueue: () => ({
+				data: {},
 				join: async () => undefined,
-				play: async (search: string, options: any) => { played.push([search, options.filters]); return { setData: () => undefined }; },
+				play: async (search: string, options: any) => { played.push([search, options.filters]); return { name: search }; },
 			}),
 		};
 		await run('play', ['song', 'constructor'], inVoice(), player);

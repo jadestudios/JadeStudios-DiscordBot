@@ -61,7 +61,7 @@ This bot has the following functionalities:
         * Moves pinned messages to a dedicated channel and unpins it
         * Deletes local server fils if bot is removed
     * Music:
-        * Responds to adding and playing songs
+        * Keeps one player message up to date, with the progress, the queue and buttons to pause, skip, stop, shuffle, loop and turn pages. !player moves it to the end of the chat
         * Responds to any errors from the Music side
 * Word Driven - Keyword is found in your message
     * Responds with line from Skyrim if you say Skyrim

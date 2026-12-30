@@ -14,6 +14,7 @@ export default class Music implements ICommand {
 				`${prefix}play <URL|search query>\n` +
 				`${prefix}seek <HH:MM:SS | # in seconds>\n` +
 				`${prefix}queue (loop | clear)\n` +
+				`${prefix}player\n` +
 				`${prefix}pause | resume | stop | skip | shuffle | leave`
 			)]
 		});

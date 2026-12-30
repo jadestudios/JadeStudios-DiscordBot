@@ -36,12 +36,14 @@ describe('event registration', () => {
 });
 
 describe('song announcements', () => {
-	it('announce every song once, with the content of the command', async () => {
+	it('send the content of the command and update the player message', async () => {
 		const client = createClient();
 		const player = new Player(client, { installYtDlp: false });
 		registerEvents(client, player);
 		const { message, sent } = fakeMessage();
-		const queue = { data: { channel: Object.assign(message.channel, { guild: message.guild }) } } as any;
+		const updates: unknown[] = [];
+		const panel = { update: async (_: unknown, moveDown?: boolean) => { updates.push(moveDown); } };
+		const queue = { data: { panel, channel: Object.assign(message.channel, { guild: message.guild }) } } as any;
 		const first = { name: 'first', firstTimeInQueue: false, data: { content: 'custom' } } as any;
 		const second = { name: 'second', firstTimeInQueue: true } as any;
 
@@ -50,9 +52,8 @@ describe('song announcements', () => {
 		player.emit('songChanged', queue, { ...second, firstTimeInQueue: false }, second); //A repeated song
 		await new Promise(setImmediate);
 
-		assert.equal(sent.length, 2);
-		assert.equal(sent[0], 'custom');
-		assert.match(sent[1].embeds[0].toJSON().description, /Now Playing: second/);
+		assert.deepEqual(sent, ['custom']);
+		assert.deepEqual(updates, [true, undefined, true]); //Moves for new songs only. The first one is last, since its content is sent before
 		await client.destroy();
 	});
 });

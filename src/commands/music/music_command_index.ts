@@ -6,6 +6,7 @@ import Loop from "./loop";
 import Music from "./music";
 import Pause from "./pause";
 import Play from "./play";
+import PlayerCommand from "./player";
 import Queue from "./queue";
 import Resume from "./resume";
 import Seek from "./seek";
@@ -27,7 +28,8 @@ export default function getMusicCommands(): Collection<string, ICommand> {
 		new Shuffle,
 		new Skip,
 		new Music,
-		new Filters
+		new Filters,
+		new PlayerCommand
 	]
 
 	return new Collection(cmd.map(element => [element.name, element]));

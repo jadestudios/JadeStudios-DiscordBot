@@ -1,6 +1,7 @@
 import { Player, Queue } from "@jadestudios/jukebox";
 import { CommandContext } from "../commands/context";
 import createMusicEmbed from "./util_createMusicEmbed";
+import { QueueData } from "./util_customTypes";
 
 /**
  * Checks all the typical issues when starting a music stream
@@ -33,5 +34,7 @@ export default async function checkMusicConstraints(context: CommandContext, pla
 			return undefined;
 		}
 
+		//Shows what the command is about to change, since the update waits for a moment
+		void (queue.data as QueueData | undefined)?.panel?.update();
 		return queue;
 }

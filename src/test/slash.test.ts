@@ -31,6 +31,7 @@ async function run(commandName: string, values: Record<string, string | number> 
 		channel: message.channel,
 		inCachedGuild: () => true,
 		isAutocomplete: () => false,
+		isButton: () => false,
 		isChatInputCommand: () => true,
 		options: {
 			getSubcommand: () => subcommand,
@@ -95,12 +96,13 @@ describe('slash commands', () => {
 	it('play searches the whole text and uses the filter', async () => {
 		const played: any[] = [];
 		const player = { createQueue: () => ({
+			data: {},
 			join: async () => undefined,
-			play: async (search: string, options: any) => { played.push([search, options.filters?.length]); return { setData: () => undefined }; },
+			play: async (search: string, options: any) => { played.push([search, options.filters?.length]); return { name: search }; },
 		}) };
 		const { answer } = await run('play', { song: 'some song', filter: 'nightcore' }, { player, voice: { id: '9' } });
 		assert.deepEqual(played, [['some song', 1]]);
-		assert.equal(answer, 'Done'); //The player announces the song itself
+		assert.equal(answer.embeds[0].toJSON().description, 'Added some song');
 	});
 
 	it('always answer', async () => {
