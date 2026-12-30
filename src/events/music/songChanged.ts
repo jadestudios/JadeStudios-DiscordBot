@@ -13,7 +13,7 @@ export default class SongChanged implements IEvent {
 		const data = queue.data as QueueData;
 
 		const messageChannel = data.channel as TextChannel;
-		if (messageChannel.guild.me?.isCommunicationDisabled()) return; //No response during timeout
+		if (messageChannel.guild.members.me?.isCommunicationDisabled()) return; //No response during timeout
 
 		if (messageChannel && queue.repeatMode === RepeatMode.DISABLED) {
 			if (!song.data.content) {

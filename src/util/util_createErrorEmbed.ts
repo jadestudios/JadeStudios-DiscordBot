@@ -1,4 +1,4 @@
-import { MessageEmbed, EmbedAuthorData } from "discord.js";
+import { EmbedBuilder, EmbedAuthorData } from "discord.js";
 
 
 const auth = {} as EmbedAuthorData;
@@ -8,10 +8,10 @@ auth.iconURL = "https://raw.githubusercontent.com/jadestudios/JadeStudios-Discor
 /**
 	 * Creates an embed for all music related responses
 	 * @param string message to include
-	 * @returns Discord.MessageEmbed
+	 * @returns Discord.EmbedBuilder
  */
-export default function createMusicEmbed(string: string): MessageEmbed {
-	const currentEmbed = new MessageEmbed()
+export default function createMusicEmbed(string: string): EmbedBuilder {
+	const currentEmbed = new EmbedBuilder()
 		.setColor('#ff0000')
 		.setAuthor(auth)
 		.setDescription(string);

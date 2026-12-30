@@ -7,10 +7,10 @@ import { getVoiceConnection } from '@discordjs/voice';
 export default class Leave implements ICommand {
 	public readonly name: string = 'leave';
 	public readonly description: string = 'Leaves a vc';
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 		if (message.member == null || message.guild == null) return;
 
-		if (!message.guild.me?.voice.channel) {
+		if (!message.guild.members.me?.voice.channel) {
 			message.channel.send({ embeds: [createMusicEmbed("I'm not in a voice channel")] });
 			return;
 		}
@@ -22,7 +22,7 @@ export default class Leave implements ICommand {
 			queue = player.getQueue(message.guild.id);
 			if (typeof queue === 'undefined') {
 				getVoiceConnection(message.guild.id)?.destroy(); //Finds voice connection that the music player is bounded to - Fixes subsequent play error after leave here
-				message.guild.me.voice.disconnect();
+				message.guild.members.me.voice.disconnect();
 			} else {
 				queue.leave();
 			}

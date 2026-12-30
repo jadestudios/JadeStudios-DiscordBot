@@ -16,9 +16,9 @@ export default class ChannelPinsUpdate implements IEvent {
 
 		pinHandler.getChannels().forEach(pin => {
 			if (pin === channel.id) {
-				channel.messages.fetchPinned()
+				channel.messages.fetchPins()
 					.then(messages => {
-						messages.each(m => {
+						messages.items.forEach(({ message: m }) => {
 							const currentEmbed = createPinEmbed(m, channel.name);
 							aChannel.send({ embeds: [currentEmbed], files: [...m.attachments.values()] });
 							m.unpin().then().catch();

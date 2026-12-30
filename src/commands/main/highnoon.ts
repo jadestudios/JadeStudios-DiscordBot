@@ -1,4 +1,4 @@
-import { Message, MessageActionRow, MessageButton } from "discord.js";
+import { Message, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import ICommand from "../command";
 import { TimezoneHandler } from "../../server/server_TimezoneHandler";
 
@@ -11,7 +11,7 @@ export default class HighNoon implements ICommand {
 									60, 120, 180, 240, 300, 360, 420,
 									480, 540, 600, 660, 720, 780, 840]
 	
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 
 		const date_ob = new Date();
 		const hour = date_ob.getHours();
@@ -27,9 +27,9 @@ export default class HighNoon implements ICommand {
 			return;
 		}
 		
-		const button = new MessageActionRow().addComponents(
-			new MessageButton()
-				.setStyle('LINK')
+		const button = new ActionRowBuilder<ButtonBuilder>().addComponents(
+			new ButtonBuilder()
+				.setStyle(ButtonStyle.Link)
 				.setLabel("Google Maps")
 				.setURL(place.url)
 		);

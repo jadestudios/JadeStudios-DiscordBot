@@ -2,7 +2,7 @@ import { StreamFilters } from "@jadestudios/discord-music-player";
 import { Message } from "discord.js";
 import ICommand from "../command";
 
-import { MessageEmbed, EmbedAuthorData } from "discord.js";
+import { EmbedBuilder, EmbedAuthorData } from "discord.js";
 const auth = {} as EmbedAuthorData;
 auth.name = "Music Player";
 auth.iconURL = "https://raw.githubusercontent.com/jadestudios/JadeStudios-DiscordBot/main/image/music.png";
@@ -10,7 +10,7 @@ auth.iconURL = "https://raw.githubusercontent.com/jadestudios/JadeStudios-Discor
 export default class Filters implements ICommand {
 	public readonly name: string = 'filters';
 	public readonly description: string = 'Shows all the filters';
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 
 		try {
 			const fields = [{ name: '\u200b', value: '', inline: true },
@@ -28,7 +28,7 @@ export default class Filters implements ICommand {
 				}
 			}
 
-			const currentEmbed = new MessageEmbed()
+			const currentEmbed = new EmbedBuilder()
 				.setColor('#66ccff')
 				.setAuthor(auth)
 				.setTitle(`**Available Filters**`)

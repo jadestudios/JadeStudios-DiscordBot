@@ -7,7 +7,7 @@ import ICommand from "../command";
 export default class Stop implements ICommand {
 	public readonly name: string = 'stop';
 	public readonly description: string = 'Stops a stream';
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 		const player = <Player>misc[0];
 		const queue = checkMusicConstraints(message, player);
 		if (!queue) return;

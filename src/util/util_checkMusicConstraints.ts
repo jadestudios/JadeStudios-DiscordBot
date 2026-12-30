@@ -8,15 +8,15 @@ import createMusicEmbed from "./util_createMusicEmbed";
  * @param player DMP player
  * @returns undefined on fail, Queue on success
  */
-export default function checkMusicConstraints(message: Message<boolean>, player: Player): undefined | Queue{
-	if (message.member == null || message.guild == null || message.guild.me == null) return undefined;
+export default function checkMusicConstraints(message: Message<true>, player: Player): undefined | Queue{
+	if (message.member == null || message.guild == null || message.guild.members.me == null) return undefined;
 
 		if (!message.member.voice.channel) {
 			message.channel.send({embeds: [createMusicEmbed("Please join a voice channel and try again")]});
 			return undefined;
 		}
 
-		if (message.guild.me.voice.channel && message.member.voice.channel.id !== message.guild.me.voice.channel.id) {
+		if (message.guild.members.me.voice.channel && message.member.voice.channel.id !== message.guild.members.me.voice.channel.id) {
 			message.channel.send({embeds: [createMusicEmbed(`We're not in the same voice channel`)]});
 			return undefined;
 		}

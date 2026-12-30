@@ -49,7 +49,7 @@ export default class Attributes implements ICommand {
 		return numberValue;
 	}
 
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 
 		const invalidMessage = `***Invalid, must be:*** 
 								${prefix}${command} <add|remove|update> <Attribute Name> <user> [Attribute Value],

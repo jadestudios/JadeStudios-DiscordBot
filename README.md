@@ -4,7 +4,7 @@ This is a Discord bot written solely for Jade Studios, so with that, this bot is
 
 ## 1.x.x Update
 ---
-Rewritten in Typescript and updated entire codebase to DiscordJS v13.
+Rewritten in Typescript. Runs on DiscordJS v14.
 
 * Major differences from v0.3.1
     * Higher modularity
@@ -29,9 +29,11 @@ There is a timezone file in /configs. It has been pruned of DST locations.
 
 ## Dependencies
 ---
-* Node.js v18+
+* Node.js v22.13+
 * External Node modules:
-    * Discord.js v13.6.0
+    * discord.js v14
+    * @discordjs/voice
+    * axios
     * better-sqlite3
     * @jadestudios/discord-music-player
     * ping
@@ -70,6 +72,8 @@ This bot has the following functionalities:
 Get the dependencies from above via npm i
 
 Get your bot token from the Discord Dev Portal and shove it into the config.json in ./src/configs. 
+
+In the Dev Portal under Bot, enable all three Privileged Gateway Intents (Presence, Server Members and Message Content). The bot cannot log in without them.
 
 Create a bot URL with the permissions: 2436099136 . 
 

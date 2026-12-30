@@ -11,8 +11,8 @@ import musicWarningMessages from "./util_musicWarningMessages";
  * @param customContent Anything for Message.channel.send
  * @returns 
  */
-export default async function addMusic(args: string[], message: Message, player: Player, suppressMessage: boolean, customContent?: any) {
-	if (message.member == null || message.guild == null || message.guild.me == null) return;
+export default async function addMusic(args: string[], message: Message<true>, player: Player, suppressMessage: boolean, customContent?: any) {
+	if (message.member == null || message.guild == null || message.guild.members.me == null) return;
 	if (musicWarningMessages(args[0], message, suppressMessage)) return;
 
 	let queue = await joinQueue(message, player) as Queue
@@ -30,7 +30,7 @@ export default async function addMusic(args: string[], message: Message, player:
  * @param player Player obj
  * @returns Promise <Queue | undefined> usually not undefined
  */
-async function joinQueue(message: Message, player: Player):Promise<Queue|undefined>{
+async function joinQueue(message: Message<true>, player: Player):Promise<Queue|undefined>{
 	let queue;
 	try {
 		queue = player.createQueue(message.guild!.id, {

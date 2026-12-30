@@ -5,7 +5,7 @@ export default class Toss implements ICommand {
 	public readonly name: string = 'toss';
 	public readonly description: string = 'Rolls a dice';
 	private readonly diceRegex = new RegExp('^([d])(\\d+)$');
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 		const invalidMessage = `**Invalid, must be:** ${prefix}${command} d<number>`;
 
 		if (args.length === 0){

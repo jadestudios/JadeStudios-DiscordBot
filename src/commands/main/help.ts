@@ -1,10 +1,10 @@
-import { Message, MessageActionRow, MessageButton } from "discord.js";
+import { Message, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import ICommand from "../command";
 
 export default class Help implements ICommand {
 	public readonly name: string = 'help';
 	public readonly description: string = 'Shows help page';
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 		const toPrint = 
 `To run a command in Discord, use **${prefix}command** or @ me and command.
 Responding to this dm will not do anything.
@@ -31,9 +31,9 @@ ${prefix}s
 		
 For more info, click the link below.`;
 
-		const button = new MessageActionRow().addComponents(
-			new MessageButton()
-				.setStyle('LINK')
+		const button = new ActionRowBuilder<ButtonBuilder>().addComponents(
+			new ButtonBuilder()
+				.setStyle(ButtonStyle.Link)
 				.setLabel("Command Help")
 				.setURL('https://gist.github.com/thenerdoflight/1fdd65669bb7b55fb62cdf2f634690cc')
 		);

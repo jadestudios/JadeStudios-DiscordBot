@@ -1,4 +1,4 @@
-import { Message, TextChannel } from "discord.js";
+import { ChannelType, Message, TextChannel } from "discord.js";
 import { PinHandler } from "../../server/server_PinHandler";
 import createPinEmbed from "../../util/util_createPinEmbed";
 import ICommand from "../command";
@@ -7,7 +7,7 @@ import ICommand from "../command";
 export default class Pins implements ICommand {
 	public readonly name: string = 'pin';
 	public readonly description: string = 'Archive these pins'
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 
 		const invalidMessage = `***Invalid, must be:*** ${prefix}${command} <set|archive|list|remove|force>
 								Please use this command in the channel you want to archive or should archive to`;
@@ -17,7 +17,7 @@ export default class Pins implements ICommand {
 			return;
 		}
 
-		if (message.channel.type !== "GUILD_TEXT") {
+		if (message.channel.type !== ChannelType.GuildText) {
 			return;
 		}
 
@@ -100,9 +100,9 @@ export default class Pins implements ICommand {
 				pinHandler.getChannels().forEach(pin => {
 					const channel = <TextChannel>message.guild?.channels.resolve(pin);
 					if (channel != null) {
-						channel.messages.fetchPinned()
+						channel.messages.fetchPins()
 							.then(messages => {
-								messages.each(m => {
+								messages.items.forEach(({ message: m }) => {
 									const currentEmbed = createPinEmbed(m, channel.name);
 									aChannel.send({ embeds: [currentEmbed], files: [...m.attachments.values()] });
 									m.unpin().then().catch();

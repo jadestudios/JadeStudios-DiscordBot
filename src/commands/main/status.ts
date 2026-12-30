@@ -1,10 +1,12 @@
-import { EmbedFieldData, Message, MessageEmbed } from "discord.js";
+import { APIEmbedField, Colors, Message, EmbedBuilder } from "discord.js";
 import { HostHandler } from "../../server/server_HostHandler";
 import ICommand from "../command";
-import { PingResponse, promise } from "ping";
+import { promise } from "ping";
 import { exec } from "child_process"
 import RestPing from "../../util/util_ping";
 import { pingAPIaddress } from "../../configs/config.json"
+
+type PingResponse = Awaited<ReturnType<typeof promise.probe>>;
 
 export default class Status implements ICommand {
 	public readonly name: string = 'status';
@@ -15,7 +17,7 @@ export default class Status implements ICommand {
 		inDocker().then((v) => this.isInDocker = v);
 	}
 
-	public async execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): Promise<void> {
+	public async execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): Promise<void> {
 
 		const invalidMessage = `***Invalid, must be:*** ${prefix}${command} hosts
 								${prefix}${command} change <Original Host> <New Host>
@@ -28,7 +30,7 @@ export default class Status implements ICommand {
 		if (args.length === 0) {
 			const hosts = hostHandler.getHosts();
 			let isDead = false;
-			const fieldArray: EmbedFieldData | EmbedFieldData[] | { name: any; value: any; inline: any; }[] = [];
+			const fieldArray: APIEmbedField[] = [];
 			const restAPI = this.isInDocker ? new RestPing(pingAPIaddress) : null;
 
 			for (let i = 0; i < hosts.length; i++) {
@@ -59,8 +61,8 @@ export default class Status implements ICommand {
 			}
 
 			fieldArray.unshift({ name: 'Discord API', value: 'Connected', inline: false, });
-			const currentEmbed = new MessageEmbed()
-				.setColor(isDead ? 'RED' : 'GREEN')
+			const currentEmbed = new EmbedBuilder()
+				.setColor(isDead ? Colors.Red : Colors.Green)
 				.setTitle('STATUS')
 				.setDescription(isDead ? 'Partially Online' : 'Fully Online')
 				.addFields(fieldArray)

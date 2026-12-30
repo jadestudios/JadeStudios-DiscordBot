@@ -10,7 +10,7 @@ export default class RemindMe implements ICommand {
 	private readonly numberRegex = new RegExp('^(\\d+)$');
 	private readonly wordRegex = new RegExp('^((\\b(second|minute|hour|day|week)+s?)|(\\b([{1}smhdw])))$');
 
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
 
 		const invalidMessage = `***Invalid, must be:*** ${prefix}${command} <number> <seconds|minutes|hours|days|weeks> <message>`;
 		if (args.length < 3) {

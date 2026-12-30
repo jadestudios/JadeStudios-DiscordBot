@@ -1,13 +1,13 @@
-import { EmbedAuthorData, EmbedFooterData, Message, MessageEmbed } from "discord.js";
+import { EmbedAuthorData, EmbedFooterData, Message, EmbedBuilder } from "discord.js";
 
-export default function createPinEmbed(m: Message<boolean>, channelName: string): MessageEmbed {
+export default function createPinEmbed(m: Message<true>, channelName: string): EmbedBuilder {
 	const authData = {} as EmbedAuthorData;
 	authData.name = m.author.tag;
-	authData.iconURL = m.author.displayAvatarURL({ format: 'png', dynamic: true });
+	authData.iconURL = m.author.displayAvatarURL({ extension: 'png' });
 	const footer = {} as EmbedFooterData;
 	footer.text = `Pinned Message from #${channelName}`;
 
-	const currentEmbed = new MessageEmbed()
+	const currentEmbed = new EmbedBuilder()
 		.setColor('#66CCFF')
 		.setTitle(`Jump to Message`)
 		.setAuthor(authData)

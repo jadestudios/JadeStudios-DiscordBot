@@ -15,7 +15,7 @@ export default class GuildMemberAdd implements IEvent {
 				member.guild.roles.fetch(roleID)
 				.then(role => {
 					if (role) {
-						if (role.name !== '@everyone' && role.rawPosition < member.guild.me!.roles.botRole!.rawPosition) { //This is a bot, should exist
+						if (role.name !== '@everyone' && role.rawPosition < member.guild.members.me!.roles.botRole!.rawPosition) { //This is a bot, should exist
 							member.roles.add(role)
 							.catch(console.error);
 						}

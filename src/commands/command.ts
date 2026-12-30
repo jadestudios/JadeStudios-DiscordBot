@@ -5,5 +5,5 @@ export default interface ICommand {
 
 	readonly name: string;
 	readonly description: string;
-	execute(prefix: string, command: string, message: Message, args: string[], misc?: any | any[] ): void;
+	execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any | any[] ): void;
 }
