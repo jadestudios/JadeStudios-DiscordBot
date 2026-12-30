@@ -1,32 +1,19 @@
 import { TextChannel } from "discord.js";
 import { PinHandler } from "../../server/server_PinHandler";
-import createPinEmbed from "../../util/util_createPinEmbed";
+import archivePins from "../../util/util_archivePins";
 import IEvent from "../event";
 
 export default class ChannelPinsUpdate implements IEvent {
 	public readonly name: string = 'channelPinsUpdate';
 	public readonly once: boolean = false;
-	public execute(...args: any[]): void {
-
+	public async execute(...args: any[]): Promise<void> {
 		const channel = <TextChannel>args[0];
+		if (!channel.guild) return; //DMs have pins too
+
 		const pinHandler = new PinHandler(`${channel.guild.id}.db`);
+		if (!pinHandler.hasChannel(channel.id)) return;
 
-		const aChannel = <TextChannel>channel.guild.channels.resolve(pinHandler.getArchiveChannel());
-		if (aChannel == null) {return;}
-
-		pinHandler.getChannels().forEach(pin => {
-			if (pin === channel.id) {
-				channel.messages.fetchPins()
-					.then(messages => {
-						messages.items.forEach(({ message: m }) => {
-							const currentEmbed = createPinEmbed(m, channel.name);
-							aChannel.send({ embeds: [currentEmbed], files: [...m.attachments.values()] });
-							m.unpin().then().catch();
-						});
-					})
-					.catch(console.error);
-			}
-
-		});
+		const archive = <TextChannel | null>channel.guild.channels.resolve(pinHandler.getArchiveChannel());
+		if (archive) await archivePins(channel, archive);
 	}
 }

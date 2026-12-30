@@ -1,4 +1,3 @@
-import Database from 'better-sqlite3';
 import ServerFrame from './server_ServerFrame';
 
 /**
@@ -8,46 +7,21 @@ import ServerFrame from './server_ServerFrame';
 export class Server extends ServerFrame {
 
 	/**
-	 * 
-	 * @constructor Creates a valid file path to be used later
-	 * @param fileName name of file with extension
-	 */
-	constructor(fileName: string) {
-		super(fileName);
-	}
-
-	/**
 	 * Creates a new pre-defined database at the file path if it doesn't exist
 	 */
 	public instantiateDB() {
-		if (!this.foundDB()) {
+		if (this.foundDB()) return;
 
-			const db = new Database(`${this.getFilePath()}`);
-			let statement = db.prepare("CREATE TABLE IF NOT EXISTS users (userID TEXT UNIQUE, name TEXT, discriminator TEXT, displayName TEXT)");
-			try {
-				statement.run();
-				statement = db.prepare("CREATE TABLE IF NOT EXISTS attributes (userID TEXT, name TEXT, value INT)");
-				statement.run();
-				statement = db.prepare("CREATE TABLE IF NOT EXISTS roles (userID TEXT, role TEXT)");
-				statement.run();
-
-				statement = db.prepare("CREATE TABLE IF NOT EXISTS toBePinned (channelID TEXT UNIQUE)");
-				statement.run();
-				statement = db.prepare("CREATE TABLE IF NOT EXISTS archive (channelID TEXT UNIQUE)");
-				statement.run();
-				statement = db.prepare("CREATE TABLE IF NOT EXISTS hosts (url TEXT UNIQUE)");
-				statement.run();
-
-				statement = db.prepare("INSERT INTO hosts VALUES('google.com')");
-				statement.run();
-				statement = db.prepare("INSERT INTO hosts VALUES('yahoo.com')");
-				statement.run();
-
-				db.close();
-			} catch (error) {
-				console.error(error);
-				db.close();
-			}
-		}
+		this.withDB(db => {
+			db.exec(`
+				CREATE TABLE IF NOT EXISTS users (userID TEXT UNIQUE, name TEXT, discriminator TEXT, displayName TEXT);
+				CREATE TABLE IF NOT EXISTS attributes (userID TEXT, name TEXT, value INT);
+				CREATE TABLE IF NOT EXISTS roles (userID TEXT, role TEXT);
+				CREATE TABLE IF NOT EXISTS toBePinned (channelID TEXT UNIQUE);
+				CREATE TABLE IF NOT EXISTS archive (channelID TEXT UNIQUE);
+				CREATE TABLE IF NOT EXISTS hosts (url TEXT UNIQUE);
+				INSERT INTO hosts VALUES ('google.com'), ('yahoo.com');
+			`);
+		}, undefined, true);
 	}
 }

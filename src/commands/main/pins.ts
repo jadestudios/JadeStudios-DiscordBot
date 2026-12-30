@@ -1,13 +1,12 @@
 import { ChannelType, Message, TextChannel } from "discord.js";
 import { PinHandler } from "../../server/server_PinHandler";
-import createPinEmbed from "../../util/util_createPinEmbed";
+import archivePins from "../../util/util_archivePins";
 import ICommand from "../command";
 
-//Message.guild is not null since the caller checks if the message came from a guild first.
 export default class Pins implements ICommand {
 	public readonly name: string = 'pin';
 	public readonly description: string = 'Archive these pins'
-	public execute(prefix: string, command: string, message: Message<true>, args: string[]): void {
+	public async execute(prefix: string, command: string, message: Message<true>, args: string[]): Promise<void> {
 
 		const invalidMessage = `***Invalid, must be:*** ${prefix}${command} <set|archive|list|remove|force>
 								Please use this command in the channel you want to archive or should archive to`;
@@ -50,7 +49,7 @@ export default class Pins implements ICommand {
 				// Could be simplified to calling <#channelID>, but
 				// this checks if channel exists - useful for implementations of other args in this command
 
-				const aChannel = message.guild?.channels.resolve(pinHandler.getArchiveChannel());
+				const aChannel = message.guild.channels.resolve(pinHandler.getArchiveChannel());
 
 				if (aChannel == null) {
 					message.channel.send("No archive channel set or does not exist");
@@ -59,7 +58,7 @@ export default class Pins implements ICommand {
 
 				let toPrint = `Pins from below channels will be archived to <#${aChannel.id}>:\n`;
 				pinHandler.getChannels().forEach(pin => {
-					const channel = message.guild?.channels.resolve(pin);
+					const channel = message.guild.channels.resolve(pin);
 					if (channel != null) {
 						toPrint += `<#${channel.id}>\n`;
 					}
@@ -90,27 +89,17 @@ export default class Pins implements ICommand {
 
 
 			case 'force': {
-				const aChannel = <TextChannel>message.guild?.channels.resolve(pinHandler.getArchiveChannel());
+				const archive = <TextChannel | null>message.guild.channels.resolve(pinHandler.getArchiveChannel());
 
-				if (aChannel == null) {
+				if (archive == null) {
 					message.channel.send("No archive channel set or does not exist");
 					return;
 				}
 
-				pinHandler.getChannels().forEach(pin => {
-					const channel = <TextChannel>message.guild?.channels.resolve(pin);
-					if (channel != null) {
-						channel.messages.fetchPins()
-							.then(messages => {
-								messages.items.forEach(({ message: m }) => {
-									const currentEmbed = createPinEmbed(m, channel.name);
-									aChannel.send({ embeds: [currentEmbed], files: [...m.attachments.values()] });
-									m.unpin().then().catch();
-								});
-							})
-							.catch(console.error);
-					}
-				});
+				await Promise.all(pinHandler.getChannels().map(async id => {
+					const channel = <TextChannel | null>message.guild.channels.resolve(id);
+					if (channel) await archivePins(channel, archive);
+				}));
 				break;
 			}
 

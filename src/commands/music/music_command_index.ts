@@ -15,8 +15,7 @@ import Stop from "./stop";
 
 
 export default function getMusicCommands(): Collection<string, ICommand> {
-	const commands = new Collection<string, ICommand>();
-	let cmd: ICommand[] = [
+	const cmd: ICommand[] = [
 		new Play,
 		new Stop,
 		new Leave,
@@ -31,8 +30,5 @@ export default function getMusicCommands(): Collection<string, ICommand> {
 		new Filters
 	]
 
-	cmd.forEach(element => {
-		commands.set(element.name, element);
-	});
-	return commands;
+	return new Collection(cmd.map(element => [element.name, element]));
 }

@@ -17,7 +17,7 @@ ${prefix}attributes print <Attribute Name> <user>
 ${prefix}attributes printall <Attribute Name>
 ${prefix}highnoon
 ${prefix}ping
-${prefix}pins <set|archive|list|remove|force>
+${prefix}pin <set|archive|list|remove|force>
 ${prefix}remindme <number> <seconds|minutes|hours|days|weeks> <message>
 ${prefix}remindme <number> <s|m|h|d|w> <message>
 ${prefix}toss d<number>

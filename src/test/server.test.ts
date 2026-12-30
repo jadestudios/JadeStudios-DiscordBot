@@ -57,10 +57,10 @@ describe('UserHandler', () => {
 	it('updates user fields', () => {
 		const handler = new UserHandler(DB_NAME);
 		handler.setName('1', 'Rob');
-		handler.setDiscrminator('1', '111');
+		handler.setDiscriminator('1', '111');
 		handler.setDisplayName('1', 'Cob');
 		assert.equal(handler.getName('1'), 'Rob');
-		assert.equal(handler.getDiscrminator('1'), '111');
+		assert.equal(handler.getDiscriminator('1'), '111');
 		assert.equal(handler.getDisplayName('1'), 'Cob');
 	});
 
@@ -80,13 +80,6 @@ describe('UserHandler', () => {
 		assert.equal(handler.hasUser('1'), 0);
 		assert.equal(handler.hasAttribute('1', 'HOT'), 1);
 		assert.equal(handler.hasAttribute('2', 'HOT'), 0);
-	});
-
-	it('empties the table on refresh', () => {
-		const handler = new UserHandler(DB_NAME);
-		handler.refreshUserTable();
-		assert.deepEqual(handler.getUsers(), []);
-		assert.equal(handler.addUser('1', 'Bob', '112', 'Sob'), 1);
 	});
 });
 
@@ -112,11 +105,27 @@ describe('RoleHandler', () => {
 		assert.equal(new RoleHandler(DB_NAME).deleteRole('1', '1646'), 1);
 	});
 
-	it('empties the table on refresh', () => {
+	it('replaces a member with their roles and keeps attributes', () => {
 		const handler = new RoleHandler(DB_NAME);
-		handler.addRole('1', '1646');
-		handler.refreshRoleTable();
+		new AttributeHandler(DB_NAME).addAttribute('1', 'HOT', 1);
+		handler.addRole('1', 'old');
+		handler.saveMember({ userID: '1', name: 'Rob', discriminator: '0', displayName: 'Robby', roles: ['a', 'b'] });
+		assert.equal(handler.getName('1'), 'Rob');
+		assert.deepEqual(handler.getRoles('1'), ['a', 'b']);
+		assert.equal(new AttributeHandler(DB_NAME).hasAttribute('1', 'HOT'), 1);
+	});
+
+	it('changes nothing when replacing members fails', () => {
+		const handler = new RoleHandler(DB_NAME);
+		const duplicate = { userID: '7', name: 'x', discriminator: '0', displayName: 'x', roles: [] };
+		assert.equal(handler.replaceMembers([duplicate, duplicate]), 0);
+		assert.deepEqual(handler.getUsers().map(u => u.userID), ['1', '2']);
+	});
+
+	it('does not create a database just by reading', () => {
+		const handler = new RoleHandler('missing.db');
 		assert.deepEqual(handler.getRoles('1'), []);
+		assert.ok(!fs.existsSync(handler.getFilePath()));
 	});
 });
 

@@ -11,8 +11,7 @@ import Status from "./status";
 import Toss from "./toss";
 
 export default function getMainCommands(): Collection<string, ICommand> {
-	const commands = new Collection<string, ICommand>();
-	let cmd: ICommand[] = [
+	const cmd: ICommand[] = [
 		new Ping,
 		new Catjam,
 		new HighNoon,
@@ -24,8 +23,5 @@ export default function getMainCommands(): Collection<string, ICommand> {
 		new Help
 	]
 
-	cmd.forEach(element => {
-		commands.set(element.name, element);
-	});	
-	return commands;
+	return new Collection(cmd.map(element => [element.name, element]));
 }

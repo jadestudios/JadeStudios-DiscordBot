@@ -6,16 +6,12 @@ import { RandomCaseCommand } from "./commands/randomcase";
 import { HiltonCommand } from "./commands/hilton";
 
 export default function getWordCommands(): Collection<string, ICommand> {
-	const commands = new Collection<string, ICommand>();
-	let cmd: ICommand[] = [
+	const cmd: ICommand[] = [
 		new HuhCommand,
 		new ClocksCommand,
 		new RandomCaseCommand,
 		new HiltonCommand
 	]
 
-	cmd.forEach(element => {
-		commands.set(element.name, element);
-	});
-	return commands;
+	return new Collection(cmd.map(element => [element.name, element]));
 }

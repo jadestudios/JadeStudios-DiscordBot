@@ -11,8 +11,7 @@ import Ready from "./ready";
 
 
 export default function getMainEvents(): Collection<string, IEvent> {
-	const events = new Collection<string, IEvent>();
-	let eve: IEvent[] = [
+	const eve: IEvent[] = [
 		new MessageCreate,
 		new Ready,
 		new GuildMemberAdd,
@@ -23,9 +22,5 @@ export default function getMainEvents(): Collection<string, IEvent> {
 		new ChannelDelete
 	]
 
-	eve.forEach(element => {
-		events.set(element.name, element)
-	});
-
-	return events;
+	return new Collection(eve.map(element => [element.name, element]));
 }

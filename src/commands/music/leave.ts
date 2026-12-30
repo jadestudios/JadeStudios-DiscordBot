@@ -7,7 +7,7 @@ import { getVoiceConnection } from '@discordjs/voice';
 export default class Leave implements ICommand {
 	public readonly name: string = 'leave';
 	public readonly description: string = 'Leaves a vc';
-	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc: [Player]): void {
 		if (message.member == null || message.guild == null) return;
 
 		if (!message.guild.members.me?.voice.channel) {
@@ -15,7 +15,7 @@ export default class Leave implements ICommand {
 			return;
 		}
 
-		const player = <Player>misc[0];
+		const player = misc[0];
 		let queue
 
 		try {

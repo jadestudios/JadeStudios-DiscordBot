@@ -7,8 +7,8 @@ import ICommand from "../command";
 export default class Seek implements ICommand {
 	public readonly name: string = 'seek';
 	public readonly description: string = 'Seeks a song';
-	public async execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): Promise<void> {
-		const player = <Player>misc[0];
+	public async execute(prefix: string, command: string, message: Message<true>, args: string[], misc: [Player]): Promise<void> {
+		const player = misc[0];
 		const queue = checkMusicConstraints(message, player);
 		if (!queue) return;
 

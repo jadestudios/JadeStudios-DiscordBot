@@ -27,15 +27,7 @@ export class RandomCaseCommand implements ICommand {
 }
 
 function randomCaseGen(args: string[]): string {
-
-	const newContents = [];
-
-	for (let i = 0; i < args.length; i++) {
-		const currentArg = args[i].toLowerCase();
-		for (let j = 0; j < currentArg.length; j++) { //https://github.com/dyzhu12/studly-caps/blob/master/lib/studlyCaps.js
-			Math.random() >= 0.5 ? newContents.push(currentArg[j].toUpperCase()) : newContents.push(currentArg[j].toLowerCase());		
-		}
-		newContents.push(' ');
-	}
-	return newContents.join("").toString();
+	return [...args.join(' ')]
+		.map(char => Math.random() >= 0.5 ? char.toUpperCase() : char.toLowerCase())
+		.join('');
 }

@@ -9,7 +9,7 @@ import createMusicEmbed from "./util_createMusicEmbed";
  * @returns undefined on fail, Queue on success
  */
 export default function checkMusicConstraints(message: Message<true>, player: Player): undefined | Queue{
-	if (message.member == null || message.guild == null || message.guild.members.me == null) return undefined;
+	if (message.member == null || message.guild.members.me == null) return undefined;
 
 		if (!message.member.voice.channel) {
 			message.channel.send({embeds: [createMusicEmbed("Please join a voice channel and try again")]});

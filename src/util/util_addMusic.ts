@@ -1,5 +1,5 @@
 import { Player, Queue, StreamFilters, StreamFiltersName, Utils } from "@jadestudios/discord-music-player";
-import { Message } from "discord.js";
+import { Message, MessageCreateOptions } from "discord.js";
 import musicWarningMessages from "./util_musicWarningMessages";
 
 /**
@@ -11,16 +11,17 @@ import musicWarningMessages from "./util_musicWarningMessages";
  * @param customContent Anything for Message.channel.send
  * @returns 
  */
-export default async function addMusic(args: string[], message: Message<true>, player: Player, suppressMessage: boolean, customContent?: any) {
-	if (message.member == null || message.guild == null || message.guild.members.me == null) return;
+export default async function addMusic(args: string[], message: Message<true>, player: Player, suppressMessage: boolean, customContent?: MessageCreateOptions) {
+	if (message.member == null || message.guild.members.me == null) return;
 	if (musicWarningMessages(args[0], message, suppressMessage)) return;
 
-	let queue = await joinQueue(message, player) as Queue
+	const queue = await joinQueue(message, player);
+	if (!queue) return;
 
 	if (Utils.isListLink(args[0])[0]){
-		playPlaylist([args[0]], queue, customContent);
+		await playPlaylist([args[0]], queue, customContent);
 	}else{
-		playSong(args, queue, customContent)
+		await playSong(args, queue, customContent)
 	}
 }
 
@@ -33,7 +34,7 @@ export default async function addMusic(args: string[], message: Message<true>, p
 async function joinQueue(message: Message<true>, player: Player):Promise<Queue|undefined>{
 	let queue;
 	try {
-		queue = player.createQueue(message.guild!.id, {
+		queue = player.createQueue(message.guild.id, {
 			data: {
 				channel: message.channel
 			}
@@ -52,7 +53,7 @@ async function joinQueue(message: Message<true>, player: Player):Promise<Queue|u
  * @param customContent Anything for Message.channel.send
  * @returns 
  */
-async function playSong(args: string[], queue: Queue, customContent?: any) {
+async function playSong(args: string[], queue: Queue, customContent?: MessageCreateOptions) {
 	let filters: [string] | undefined;
 	if (args.length > 1){
 		const filter = args[args.length - 1];
@@ -62,7 +63,7 @@ async function playSong(args: string[], queue: Queue, customContent?: any) {
 		}
 	}
 
-	await queue?.play(args.join(" "), {filters: filters ? filters : undefined}).then(song => {
+	await queue.play(args.join(" "), {filters}).then(song => {
 		song.setData({
 			content: customContent
 		});
@@ -76,6 +77,6 @@ async function playSong(args: string[], queue: Queue, customContent?: any) {
  * @param customContent Unused
  * @returns 
  */
-async function playPlaylist(args: string[], queue: Queue, customContent?: any) {
+async function playPlaylist(args: string[], queue: Queue, customContent?: MessageCreateOptions) {
 	await queue.playlist(args.join(" "), {data: {content: customContent}}).catch(console.error);
 }

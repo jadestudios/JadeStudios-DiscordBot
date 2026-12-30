@@ -1,11 +1,7 @@
 import { StreamFilters } from "@jadestudios/discord-music-player";
 import { Message } from "discord.js";
+import createMusicEmbed from "../../util/util_createMusicEmbed";
 import ICommand from "../command";
-
-import { EmbedBuilder, EmbedAuthorData } from "discord.js";
-const auth = {} as EmbedAuthorData;
-auth.name = "Music Player";
-auth.iconURL = "https://raw.githubusercontent.com/jadestudios/JadeStudios-DiscordBot/main/image/music.png";
 
 export default class Filters implements ICommand {
 	public readonly name: string = 'filters';
@@ -28,11 +24,8 @@ export default class Filters implements ICommand {
 				}
 			}
 
-			const currentEmbed = new EmbedBuilder()
-				.setColor('#66ccff')
-				.setAuthor(auth)
+			const currentEmbed = createMusicEmbed(`Append one of these to **${prefix}play** to use!`)
 				.setTitle(`**Available Filters**`)
-				.setDescription(`Append one of these to **${prefix}play** to use!`)
 				.addFields(fields);
 
 			message.channel.send({

@@ -60,6 +60,23 @@ describe('messageCreate', () => {
 		assert.equal((await send('very funny /s')).sent[0].trim().toLowerCase(), 'very funny');
 	});
 
+	it('answers trigger words every time', async () => {
+		const event = new MessageCreate();
+		for (let i = 0; i < 4; i++) {
+			const fake = fakeMessage('skyrim');
+			await event.execute(fake.message, {});
+			assert.equal(fake.sent.length, 1);
+		}
+	});
+
+	it('reports a command that fails', async t => {
+		t.mock.method(console, 'error', () => undefined);
+		const fake = fakeMessage(`${prefix}pin list`);
+		(fake.message.guild.channels as any).resolve = () => { throw new Error('broken'); };
+		await new MessageCreate().execute(fake.message, {});
+		assert.deepEqual(fake.replies, ['Failed to execute command']);
+	});
+
 	it('deletes pin notices only when an archive channel is set', async () => {
 		const type = MessageType.ChannelPinnedMessage;
 		assert.equal((await send('', { type })).deleted(), false);

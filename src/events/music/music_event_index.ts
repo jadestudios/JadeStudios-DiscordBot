@@ -1,22 +1,17 @@
 import { Collection } from "discord.js";
 import IEvent from "../event";
-import Error from "./error";
+import PlayerError from "./error";
 import SongAdd from "./songAdd";
 import SongFirst from "./songFirst";
 
 
 
 export default function getMusicEvents(): Collection<string, IEvent> {
-	const events = new Collection<string, IEvent>();
-
-	let eve: IEvent[] = [
+	const eve: IEvent[] = [
 		new SongFirst,
 		new SongAdd,
-		new Error
+		new PlayerError
 	]
 
-	eve.forEach(element => {
-		events.set(element.name, element)
-	});
-	return events;
+	return new Collection(eve.map(element => [element.name, element]));
 }

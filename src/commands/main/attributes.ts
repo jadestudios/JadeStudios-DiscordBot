@@ -23,14 +23,7 @@ export default class Attributes implements ICommand {
 
 		const resolvedUser = attributesHandler.getUserWithName(id);
 
-		if (typeof resolvedUser === 'undefined') {
-			return null;
-		}
-
-		if (!resolvedUser) {
-			return null;
-		}
-		return resolvedUser.userID;
+		return resolvedUser?.userID ?? null;
 	}
 
 	/**
@@ -38,15 +31,8 @@ export default class Attributes implements ICommand {
 	 * @param numberString 
 	 * @returns 0 by default, number if found
 	 */
-	private getNumber(numberString: string): number {
-		const numberRegex = new RegExp('^(\\d+)$');
-		const matchedNumber = numberString.match(numberRegex);
-		let numberValue = 0;
-
-		if (matchedNumber) {
-			numberValue = Number(matchedNumber[0]);
-		}
-		return numberValue;
+	private getNumber(numberString = ''): number {
+		return /^\d+$/.test(numberString) ? Number(numberString) : 0;
 	}
 
 	public execute(prefix: string, command: string, message: Message<true>, args: string[]): void {
@@ -205,13 +191,13 @@ export default class Attributes implements ICommand {
 				}
 
 				const table = new Table(2, 10, 'center');
-				table.push(['Attribute :: ', `${args[1]}`]);
-				table.push(['** User **', '** Value **']);
-				table.push(['', '']);
+				table.add(['Attribute :: ', `${args[1]}`]);
+				table.add(['** User **', '** Value **']);
+				table.add(['', '']);
 
 				userWithAttribute.forEach(attribute => {
 					const userDisplayName = attributesHandler.getDisplayName(attribute.userID);
-					table.push([userDisplayName ? userDisplayName : '', String(attribute.value)]);
+					table.add([userDisplayName ? userDisplayName : '', String(attribute.value)]);
 				});
 
 				message.channel.send('```' + table.toString() + '```');

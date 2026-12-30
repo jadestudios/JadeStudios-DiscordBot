@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it } from 'node:test';
+import { beforeEach, describe, it, mock } from 'node:test';
 import { Player, RepeatMode } from '@jadestudios/discord-music-player';
 import { ButtonStyle, Colors } from 'discord.js';
 import { promise } from 'ping';
@@ -72,12 +72,34 @@ describe('simple commands', () => {
 	});
 });
 
+describe('highnoon', () => {
+	it('finds a place at every hour of the day', async () => {
+		mock.timers.enable({ apis: ['Date'] });
+		try {
+			for (let hour = 0; hour < 24; hour++) {
+				mock.timers.setTime(Date.UTC(2026, 0, 1, hour, 30));
+				const [answer] = (await run('highnoon')).sent;
+				assert.match(answer.content, /High Noon/);
+				assert.match(answer.components[0].toJSON().components[0].url, /google/);
+			}
+		} finally {
+			mock.timers.reset();
+		}
+	});
+});
+
 describe('remindme', () => {
 	it('replies when the time is up', async () => {
-		const fake = await run('remindme', ['0', 'seconds', 'feed', 'cat']);
-		assert.match(fake.replies[0], /Reminder set/);
-		await new Promise(resolve => setTimeout(resolve, 50));
-		assert.match(fake.replies[1], /feed cat/);
+		mock.timers.enable({ apis: ['setTimeout'] });
+		try {
+			const fake = await run('remindme', ['2', 'minutes', 'feed', 'cat']);
+			mock.timers.tick(119_999);
+			assert.equal(fake.replies.length, 1);
+			mock.timers.tick(1);
+			assert.equal(fake.replies[1], "**It's time to:** feed cat");
+		} finally {
+			mock.timers.reset();
+		}
 	});
 
 	it('rejects bad input and times that are too long', async () => {
@@ -96,6 +118,11 @@ describe('attributes', () => {
 		assert.match((await run('attributes', ['list', 'Bobby'])).sent[0], /HOT/);
 		assert.equal((await run('attributes', ['remove', 'HOT', 'Bob'])).sent[0], 'Attribute removed');
 		assert.match((await run('attributes', ['printall', 'HOT'])).sent[0], /no one/);
+	});
+
+	it('treats the value as optional', async () => {
+		assert.equal((await run('attributes', ['add', 'HOT', 'Bob'])).sent[0], 'Attribute added');
+		assert.match((await run('attributes', ['print', 'HOT', 'Bob'])).sent[0], /\*\*Value:\*\* 0/);
 	});
 
 	it('reports unknown users and bad input', async () => {
@@ -120,27 +147,47 @@ describe('pin', () => {
 		assert.equal(new PinHandler(DB_NAME).getArchiveChannel(), '');
 	});
 
-	it('force moves pins to the archive channel', async () => {
-		const handler = new PinHandler(DB_NAME);
-		handler.addChannel('500');
-		handler.setArchiveChannel('600');
-		const archived: any[] = [];
-		let unpinned = 0;
-		const pin = {
-			content: 'keep me', embeds: [], attachments: new Map(), createdAt: new Date(0), url: 'https://discord.com/1',
-			author: { tag: 'bob', displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' },
-			unpin: async () => { unpinned++; },
+	describe('force', () => {
+		const setup = (send: (m: any) => Promise<void>) => {
+			const handler = new PinHandler(DB_NAME);
+			handler.addChannel('500');
+			handler.setArchiveChannel('600');
+			const state = { unpinned: 0 };
+			const pin = {
+				content: 'keep me', embeds: [], attachments: new Map(), createdAt: new Date(0), url: 'https://discord.com/1',
+				author: { tag: 'bob', displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' },
+				unpin: async () => { state.unpinned++; },
+			};
+			const channels: Record<string, unknown> = {
+				500: { id: '500', name: 'general', messages: { fetchPins: async () => ({ items: [{ message: pin }], hasMore: false }) } },
+				600: { id: '600', send },
+			};
+			const fake = fakeMessage();
+			(fake.message.guild.channels as any).resolve = (id: string) => channels[id] ?? null;
+			return { fake, state };
 		};
-		const channels: Record<string, unknown> = {
-			500: { id: '500', name: 'general', messages: { fetchPins: async () => ({ items: [{ message: pin }], hasMore: false }) } },
-			600: { id: '600', send: async (m: unknown) => { archived.push(m); } },
-		};
-		const fake = fakeMessage();
-		(fake.message.guild.channels as any).resolve = (id: string) => channels[id] ?? null;
-		await run('pin', ['force'], fake);
-		await new Promise(setImmediate);
-		assert.equal(embedOf(archived[0]).fields[0].value, 'keep me');
-		assert.equal(unpinned, 1);
+
+		it('moves pins to the archive channel', async () => {
+			const archived: any[] = [];
+			const { fake, state } = setup(async m => { archived.push(m); });
+			await run('pin', ['force'], fake);
+			assert.equal(embedOf(archived[0]).fields[0].value, 'keep me');
+			assert.equal(state.unpinned, 1);
+		});
+
+		it('keeps a message pinned when it could not be archived', async t => {
+			t.mock.method(console, 'error', () => undefined);
+			const { fake, state } = setup(async () => { throw new Error('Missing Permissions'); });
+			await run('pin', ['force'], fake);
+			assert.equal(state.unpinned, 0);
+		});
+
+		it('does not archive twice when unpinning triggers it again', async () => {
+			let sends = 0;
+			const { fake } = setup(async () => { sends++; });
+			await Promise.all([run('pin', ['force'], fake), run('pin', ['force'], fake)]);
+			assert.equal(sends, 1);
+		});
 	});
 });
 

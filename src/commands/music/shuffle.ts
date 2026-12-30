@@ -7,8 +7,8 @@ import ICommand from "../command";
 export default class Shuffle implements ICommand {
 	public readonly name: string = 'shuffle';
 	public readonly description: string = 'Shuffles the queue';
-	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): void {
-		const player = <Player>misc[0];
+	public execute(prefix: string, command: string, message: Message<true>, args: string[], misc: [Player]): void {
+		const player = misc[0];
 		const queue = checkMusicConstraints(message, player);
 		if (!queue) return;
 

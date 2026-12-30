@@ -13,16 +13,9 @@ export default class HighNoon implements ICommand {
 	
 	public execute(prefix: string, command: string, message: Message<true>): void {
 
-		const date_ob = new Date();
-		const hour = date_ob.getHours();
-		const currentOffset = (new Date().getTimezoneOffset() / 60);
-
-		let i = 0;
-		while (((hour + currentOffset + (this.timeOffsets[i]/ 60)) % 24) != 12) {
-			i++;
-		}
-
-		const place = this.time.getRandomPlace(this.timeOffsets[i]);
+		const utcHour = new Date().getUTCHours();
+		const offset = this.timeOffsets.find(minutes => (utcHour + minutes / 60 + 24) % 24 === 12);
+		const place = offset === undefined ? undefined : this.time.getRandomPlace(offset);
 		if (!place) {
 			return;
 		}

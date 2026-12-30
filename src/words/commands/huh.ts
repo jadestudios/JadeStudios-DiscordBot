@@ -9,8 +9,8 @@ const content = { content: 'What was that noise?', files: ['https://raw.githubus
 
 export class HuhWord implements IWord {
 	public readonly name: string = 'huh';
-	public async execute(message: Message<true>, misc?: any): Promise<void> {
-		await addMusic([url], message, misc[0] as Player, true, content);
+	public async execute(message: Message<true>, misc: [Player]): Promise<void> {
+		await addMusic([url], message, misc[0], true, content);
 	}
 
 }
@@ -18,7 +18,7 @@ export class HuhWord implements IWord {
 export class HuhCommand implements ICommand {
 	public readonly name: string = 'huh';
 	public readonly description: string = 'Plays mg alert sound';
-	public async execute(prefix: string, command: string, message: Message<true>, args: string[], misc?: any): Promise<void> {
-		await addMusic([url], message, misc[0] as Player, true, content);
+	public async execute(prefix: string, command: string, message: Message<true>, args: string[], misc: [Player]): Promise<void> {
+		await addMusic([url], message, misc[0], true, content);
 	}
 }
