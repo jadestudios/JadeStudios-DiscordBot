@@ -83,6 +83,10 @@ Start the bot via Node.js using npm run start
 
 Add the bot to your server.
 
+## Testing
+---
+`npm test` runs the tests, `npm run lint` runs ESLint and `npm run typecheck` checks the types. The tests never log in to Discord or touch the databases in ./prod.
+
 ## Docker Pinging
 ---
 This bot is written so that an external REST api must be used to handle pings inside docker,so use https://github.com/jadestudios/RestPing

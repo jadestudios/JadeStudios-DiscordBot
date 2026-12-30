@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
+import { Player } from '@jadestudios/discord-music-player';
+import { Client, Events, GatewayIntentBits, MessageType } from 'discord.js';
+import { prefix } from '../configs/config.json';
+import registerEvents from '../events/event_index';
+import getMainEvents from '../events/main/main_event_index';
+import MessageCreate from '../events/main/messageCreate';
+import { PinHandler } from '../server/server_PinHandler';
+import { BOT_ID, DB_NAME, fakeMessage, useTempWorkspace } from './helpers';
+
+useTempWorkspace();
+
+beforeEach(() => {
+	const handler = new PinHandler(DB_NAME);
+	handler.removeDB();
+	handler.instantiateDB();
+});
+
+describe('event registration', () => {
+	it('uses event names that discord.js emits', () => {
+		const known = new Set<string>(Object.values(Events));
+		getMainEvents().forEach(event => assert.ok(known.has(event.name), `${event.name} is not a discord.js event`));
+	});
+
+	it('attaches to a real client and player without logging in', async () => {
+		const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+		const player = new Player(client);
+		registerEvents(client, player);
+		assert.equal(client.listenerCount(Events.MessageCreate), 1);
+		assert.equal(client.listenerCount(Events.ClientReady), 1);
+		assert.equal(player.listenerCount('songFirst'), 1);
+		await client.destroy();
+	});
+});
+
+describe('messageCreate', () => {
+	const send = async (content: string, overrides = {}) => {
+		const fake = fakeMessage(content, overrides);
+		new MessageCreate().execute(fake.message, {});
+		await new Promise(setImmediate);
+		return fake;
+	};
+
+	it('runs commands by prefix or mention', async () => {
+		assert.deepEqual((await send(`${prefix}ping`)).sent, ['Pong']);
+		assert.deepEqual((await send(`${prefix}PING`)).sent, ['Pong']);
+		assert.deepEqual((await send(`<@${BOT_ID}> ping`)).sent, ['Pong']);
+	});
+
+	it('ignores unknown commands, plain text, bots and DMs', async () => {
+		assert.deepEqual((await send(`${prefix}nonsense`)).sent, []);
+		assert.deepEqual((await send('good morning')).sent, []);
+		assert.deepEqual((await send(`${prefix}ping`, { author: { bot: true } })).sent, []);
+		assert.deepEqual((await send(`${prefix}ping`, { inGuild: () => false })).sent, []);
+	});
+
+	it('answers trigger words', async () => {
+		assert.match((await send('I love SKYRIM')).sent[0], /arrow to the knee/);
+		assert.equal((await send('very funny /s')).sent[0].trim().toLowerCase(), 'very funny');
+	});
+
+	it('deletes pin notices only when an archive channel is set', async () => {
+		const type = MessageType.ChannelPinnedMessage;
+		assert.equal((await send('', { type })).deleted(), false);
+		new PinHandler(DB_NAME).setArchiveChannel('600');
+		assert.equal((await send('', { type })).deleted(), true);
+	});
+});

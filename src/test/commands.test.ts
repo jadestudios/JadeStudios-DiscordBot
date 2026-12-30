@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
+import { Player, RepeatMode } from '@jadestudios/discord-music-player';
+import { ButtonStyle, Colors } from 'discord.js';
+import { promise } from 'ping';
+import getCommands from '../commands/command_index';
+import { HostHandler } from '../server/server_HostHandler';
+import { PinHandler } from '../server/server_PinHandler';
+import { UserHandler } from '../server/server_UserHandler';
+import { DB_NAME, fakeMessage, FakeMessage, useTempWorkspace } from './helpers';
+
+useTempWorkspace();
+const commands = getCommands();
+
+async function run(name: string, args: string[] = [], fake: FakeMessage = fakeMessage(), player?: unknown) {
+	const command = commands.get(name);
+	assert.ok(command, `${name} is not registered`);
+	await command.execute('!', name, fake.message, args, [player as Player]);
+	return fake;
+}
+
+const embedOf = (sent: any) => sent.embeds[0].toJSON();
+
+beforeEach(() => {
+	const handler = new UserHandler(DB_NAME);
+	handler.removeDB();
+	handler.instantiateDB();
+	handler.addUser('1', 'Bob', '0', 'Bobby');
+});
+
+describe('command index', () => {
+	it('registers every command under its own name', () => {
+		assert.deepEqual([...commands.keys()].sort(), [
+			'attributes', 'catjam', 'clocks', 'filters', 'help', 'highnoon', 'hilton', 'huh', 'leave', 'loop', 'music',
+			'pause', 'pin', 'ping', 'play', 'queue', 'remindme', 'resume', 's', 'seek', 'shuffle', 'skip', 'status', 'stop', 'toss',
+		]);
+		commands.forEach((command, name) => assert.equal(command.name, name));
+	});
+});
+
+describe('simple commands', () => {
+	it('ping answers', async () => {
+		assert.deepEqual((await run('ping')).sent, ['Pong']);
+	});
+
+	it('toss rolls within range', async () => {
+		for (let i = 0; i < 50; i++) {
+			const roll = Number((await run('toss', ['d6'])).replies[0].match(/\d+/)[0]);
+			assert.ok(roll >= 1 && roll <= 6);
+		}
+	});
+
+	it('toss rejects bad input', async () => {
+		assert.match((await run('toss', ['six'])).sent[0], /Invalid/);
+		assert.match((await run('toss')).sent[0], /Invalid/);
+	});
+
+	it('help sends a DM with a link button', async () => {
+		const fake = await run('help');
+		await new Promise(setImmediate);
+		assert.match(fake.dms[0].content, /!remindme/);
+		assert.equal(fake.dms[0].components[0].toJSON().components[0].style, ButtonStyle.Link);
+		assert.equal(fake.replies.length, 1);
+	});
+
+	it('s keeps the letters and changes only their case', async () => {
+		assert.equal((await run('s', ['Hello', 'World'])).sent[0].trim().toLowerCase(), 'hello world');
+	});
+
+	it('hilton builds a valid embed', async () => {
+		assert.equal(embedOf((await run('hilton')).sent[0]).author.name, 'Hilton Honors');
+	});
+});
+
+describe('remindme', () => {
+	it('replies when the time is up', async () => {
+		const fake = await run('remindme', ['0', 'seconds', 'feed', 'cat']);
+		assert.match(fake.replies[0], /Reminder set/);
+		await new Promise(resolve => setTimeout(resolve, 50));
+		assert.match(fake.replies[1], /feed cat/);
+	});
+
+	it('rejects bad input and times that are too long', async () => {
+		assert.match((await run('remindme', ['x', 'minutes', 'hi'])).sent[0], /Invalid/);
+		assert.match((await run('remindme', ['5', 'years', 'hi'])).sent[0], /Invalid/);
+		assert.match((await run('remindme', ['5', 'weeks', 'hi'])).sent[0], /3\.5 weeks/);
+	});
+});
+
+describe('attributes', () => {
+	it('adds, prints, updates and removes', async () => {
+		assert.equal((await run('attributes', ['add', 'HOT', 'Bob', '5'])).sent[0], 'Attribute added');
+		assert.match((await run('attributes', ['print', 'HOT', '<@1>'])).sent[0], /\*\*Value:\*\* 5/);
+		assert.equal((await run('attributes', ['update', 'HOT', '<@!1>', '9'])).sent[0], 'Attribute updated');
+		assert.match((await run('attributes', ['printall', 'HOT'])).sent[0], /Bobby.*9/);
+		assert.match((await run('attributes', ['list', 'Bobby'])).sent[0], /HOT/);
+		assert.equal((await run('attributes', ['remove', 'HOT', 'Bob'])).sent[0], 'Attribute removed');
+		assert.match((await run('attributes', ['printall', 'HOT'])).sent[0], /no one/);
+	});
+
+	it('reports unknown users and bad input', async () => {
+		assert.match((await run('attributes', ['add', 'HOT', 'nobody', '5'])).sent[0], /not found/);
+		assert.match((await run('attributes', ['nonsense'])).sent[0], /Invalid/);
+		assert.match((await run('attributes')).sent[0], /Invalid/);
+	});
+});
+
+describe('pin', () => {
+	it('sets, rejects duplicates and removes', async () => {
+		assert.match((await run('pin', ['set'])).sent[0], /will be archived/);
+		assert.match((await run('pin', ['set'])).sent[0], /already set/);
+		assert.match((await run('pin', ['archive'])).sent[0], /already being used/);
+		assert.match((await run('pin', ['remove'])).sent[0], /will not be archived/);
+	});
+
+	it('sets and clears the archive channel', async () => {
+		await run('pin', ['archive']);
+		assert.equal(new PinHandler(DB_NAME).getArchiveChannel(), '500');
+		await run('pin', ['remove']);
+		assert.equal(new PinHandler(DB_NAME).getArchiveChannel(), '');
+	});
+
+	it('force moves pins to the archive channel', async () => {
+		const handler = new PinHandler(DB_NAME);
+		handler.addChannel('500');
+		handler.setArchiveChannel('600');
+		const archived: any[] = [];
+		let unpinned = 0;
+		const pin = {
+			content: 'keep me', embeds: [], attachments: new Map(), createdAt: new Date(0), url: 'https://discord.com/1',
+			author: { tag: 'bob', displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' },
+			unpin: async () => { unpinned++; },
+		};
+		const channels: Record<string, unknown> = {
+			500: { id: '500', name: 'general', messages: { fetchPins: async () => ({ items: [{ message: pin }], hasMore: false }) } },
+			600: { id: '600', send: async (m: unknown) => { archived.push(m); } },
+		};
+		const fake = fakeMessage();
+		(fake.message.guild.channels as any).resolve = (id: string) => channels[id] ?? null;
+		await run('pin', ['force'], fake);
+		await new Promise(setImmediate);
+		assert.equal(embedOf(archived[0]).fields[0].value, 'keep me');
+		assert.equal(unpinned, 1);
+	});
+});
+
+describe('status', () => {
+	it('manages hosts', async () => {
+		assert.match((await run('status', ['add', 'example.com'])).sent[0], /Added host/);
+		assert.match((await run('status', ['change', 'example.com', 'example.org'])).sent[0], /Changed host/);
+		assert.match((await run('status', ['hosts'])).sent[0], /example\.org/);
+		assert.match((await run('status', ['remove', 'example.org'])).sent[0], /Deleted host/);
+		assert.deepEqual(new HostHandler(DB_NAME).getHosts().sort(), ['google.com', 'yahoo.com']);
+	});
+
+	it('reports hosts that are down', async t => {
+		t.mock.method(promise, 'probe', async (host: string) => ({ alive: host === 'google.com', avg: '10' }));
+		const embed = embedOf((await run('status')).sent[0]);
+		assert.equal(embed.color, Colors.Red);
+		assert.match(embed.fields.find((f: any) => f.name.includes('google.com')).value, /Success -> 10 ms/);
+		assert.match(embed.fields.find((f: any) => f.name.includes('yahoo.com')).value, /Failed/);
+	});
+});
+
+describe('music commands', () => {
+	const inVoice = () => {
+		const fake = fakeMessage();
+		(fake.message.member as any).voice.channel = { id: '9' };
+		return fake;
+	};
+	const playerWith = (queue?: Record<string, unknown>) => ({
+		getQueue: () => queue && { isPlaying: true, songs: [], nowPlaying: { name: 'song' }, ...queue },
+	});
+
+	it('needs a voice channel and a playing queue', async () => {
+		assert.match(embedOf((await run('pause', [], fakeMessage(), playerWith())).sent[0]).description, /join a voice channel/);
+		assert.match(embedOf((await run('pause', [], inVoice(), playerWith())).sent[0]).description, /no music playing/);
+	});
+
+	it('refuses users in another voice channel', async () => {
+		const fake = inVoice();
+		(fake.message.guild.members.me as any).voice.channel = { id: '8' };
+		assert.match(embedOf((await run('stop', [], fake, playerWith({}))).sent[0]).description, /same voice channel/);
+	});
+
+	it('seeks in HH:MM:SS, MM:SS and seconds', async () => {
+		const times: number[] = [];
+		const player = playerWith({ seek: async (ms: number) => { times.push(ms); return true; } });
+		for (const arg of ['1:02:03', '2:05', '42']) await run('seek', [arg], inVoice(), player);
+		assert.deepEqual(times, [3_723_000, 125_000, 42_000]);
+	});
+
+	it('toggles looping', async () => {
+		const modes: RepeatMode[] = [];
+		const setRepeatMode = (mode: RepeatMode) => modes.push(mode);
+		await run('loop', [], inVoice(), playerWith({ repeatMode: RepeatMode.DISABLED, setRepeatMode }));
+		await run('loop', [], inVoice(), playerWith({ repeatMode: RepeatMode.SONG, setRepeatMode }));
+		assert.deepEqual(modes, [RepeatMode.SONG, RepeatMode.DISABLED]);
+	});
+
+	it('filters fits the embed limits', async () => {
+		assert.equal(embedOf((await run('filters')).sent[0]).fields.length, 3);
+	});
+});

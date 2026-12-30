@@ -4,10 +4,11 @@
   "description": "",
   "main": "./prod/jadestudios-bot.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node ./prod/jadestudios-bot.js",
-    "test": "node ./prod/test.js",
-    "lint": "eslint src"
+    "test": "node --import tsx --test \"src/test/**/*.test.ts\"",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
   },
   "author": "Jade Studios",
   "license": "MIT",
@@ -24,6 +25,7 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.20.8",
     "eslint": "^10.17.0",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0"
   },
