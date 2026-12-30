@@ -5,8 +5,8 @@ import IEvent from "../event";
 export default class GuildCreate implements IEvent {
 	public readonly name: string = 'guildCreate';
 	public readonly once: boolean = false;
-	execute(...args: any[]): void {
+	async execute(...args: any[]): Promise<void> {
 		const guild = <Guild> args[0];
-		guildUsersUpdate(guild);
+		await guildUsersUpdate(guild);
 	}
 }

@@ -86,26 +86,47 @@ describe('guildUsersUpdate', () => {
 		displayName: `display${id}`,
 		roles: { cache: new Collection([['10', { id: '10' }]]) },
 	});
-	const guild = (...members: ReturnType<typeof member>[]) => ({
+	type Member = ReturnType<typeof member>;
+	const collect = (members: Member[]) => new Collection(members.map(m => [m.user.id, m]));
+	const guildWith = (cached: Member[], fetch: () => Promise<unknown>) => ({
 		id: GUILD_ID,
 		available: true,
-		members: { cache: new Collection(members.map(m => [m.user.id, m])) },
+		members: { cache: collect(cached), fetch },
 	} as unknown as Guild);
+	const guild = (...members: Member[]) => guildWith(members, async () => collect(members));
 
-	it('stores members and roles but not bots', () => {
-		guildUsersUpdate(guild(member('1'), member('2', true)));
+	it('stores members and roles but not bots', async () => {
+		await guildUsersUpdate(guild(member('1'), member('2', true)));
 		const handler = new RoleHandler(DB_NAME);
 		assert.deepEqual(handler.getUsers().map(u => u.userID), ['1']);
 		assert.deepEqual(handler.getRoles('1'), ['10']);
 	});
 
-	it('removes members who left and keeps attributes of those who stayed', () => {
-		guildUsersUpdate(guild(member('1'), member('3')));
+	it('removes members who left and keeps attributes of those who stayed', async () => {
+		await guildUsersUpdate(guild(member('1'), member('3')));
 		const handler = new AttributeHandler(DB_NAME);
 		handler.addAttribute('1', 'HOT', 1);
 		handler.addAttribute('3', 'HOT', 1);
-		guildUsersUpdate(guild(member('1')));
+		await guildUsersUpdate(guild(member('1')));
 		assert.deepEqual(handler.getUsers().map(u => u.userID), ['1']);
 		assert.deepEqual(handler.getAllWithAttribute('HOT').map(a => a.userID), ['1']);
+	});
+
+	it('keeps the attributes of members who are not cached', async () => {
+		await guildUsersUpdate(guild(member('1'), member('5')));
+		const handler = new AttributeHandler(DB_NAME);
+		handler.addAttribute('5', 'OFFLINE', 1);
+		await guildUsersUpdate(guildWith([member('1')], async () => collect([member('1'), member('5')])));
+		assert.equal(handler.hasUser('5'), 1);
+		assert.equal(handler.hasAttribute('5', 'OFFLINE'), 1);
+	});
+
+	it('changes nothing when the member list cannot be loaded', async () => {
+		await guildUsersUpdate(guild(member('1'), member('6')));
+		const handler = new AttributeHandler(DB_NAME);
+		handler.addAttribute('6', 'SAFE', 1);
+		await assert.rejects(guildUsersUpdate(guildWith([member('1')], async () => { throw new Error('timed out'); })));
+		assert.equal(handler.hasUser('6'), 1);
+		assert.equal(handler.hasAttribute('6', 'SAFE'), 1);
 	});
 });
