@@ -50,6 +50,7 @@ This bot has the following functionalities:
     * Move pinned messages to a dedicated channel
     * Reminds user within a certain time frame
     * Pongs your Ping
+    * Shows its version and release date
     * Sends the catJam gif
     * Music in your VC
     * Makes your sentences random cased

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, it, mock } from 'node:test';
 import { Player, RepeatMode, StreamFilters } from '@jadestudios/jukebox';
+import axios from 'axios';
 import { ButtonStyle, Colors } from 'discord.js';
 import { promise } from 'ping';
 import getCommands from '../commands/command_index';
@@ -35,6 +38,7 @@ describe('command index', () => {
 		assert.deepEqual([...commands.keys()].sort(), [
 			'attributes', 'catjam', 'clocks', 'crossfade', 'filters', 'help', 'highnoon', 'hilton', 'huh', 'leave', 'loop', 'music',
 			'pause', 'pin', 'ping', 'play', 'player', 'queue', 'remindme', 'resume', 's', 'seek', 'shuffle', 'skip', 'status', 'stop', 'toss',
+			'version',
 		]);
 		commands.forEach((command, name) => assert.equal(command.name, name));
 	});
@@ -79,6 +83,37 @@ describe('simple commands', () => {
 
 	it('hilton builds a valid embed', async () => {
 		assert.equal(embedOf((await run('hilton')).sent[0]).author.name, 'Hilton Honors');
+	});
+});
+
+describe('version', () => {
+	const { version } = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8'));
+
+	it('shows the version even without a release date, and asks again next time', async t => {
+		const log = t.mock.method(console, 'error', () => undefined);
+		const get = t.mock.method(axios, 'get', async () => ({ status: 404, data: {} }));
+		const pending = embedOf((await run('version')).sent[0]);
+		assert.equal(pending.title, `Version ${version}`);
+		assert.match(pending.description, /Not released yet/);
+		assert.equal(log.mock.callCount(), 0);
+
+		get.mock.mockImplementation(async () => { throw new Error('offline'); });
+		const offline = embedOf((await run('version')).sent[0]);
+		assert.equal(offline.title, `Version ${version}`);
+		assert.match(offline.description, /not available/);
+		assert.equal(log.mock.callCount(), 1);
+	});
+
+	it('shows when it was released, asking GitHub only once', async t => {
+		const url = `https://github.com/jadestudios/JadeStudios-DiscordBot/releases/tag/${version}`;
+		const get = t.mock.method(axios, 'get', async () => ({ status: 200, data: { html_url: url, published_at: '2026-12-31T12:00:00Z' } }));
+		for (let i = 0; i < 2; i++) {
+			const embed = embedOf((await run('version')).sent[0]);
+			assert.equal(embed.url, url);
+			assert.equal(embed.description, 'Released <t:1798718400:D> (<t:1798718400:R>)');
+		}
+		assert.equal(get.mock.callCount(), 1);
+		assert.ok(String(get.mock.calls[0].arguments[0]).endsWith(`/tags/${version}`));
 	});
 });
 
