@@ -88,7 +88,7 @@ Add the bot to your server.
 
 ## Releasing
 ---
-Raise the version with npm version 1.8.1 --no-git-tag-version, commit it and merge it into main. If the checks pass, GitHub Actions creates the tag and the release. Without a new version, nothing is released.
+Raise the version with npm run bump 1.8.1, which also sets the release date that !version shows. Commit it and merge it into main. If the checks pass, GitHub Actions creates the tag and the release. Without a new version, nothing is released.
 
 ## Errors
 ---

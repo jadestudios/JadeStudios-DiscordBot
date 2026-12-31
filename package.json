@@ -1,6 +1,7 @@
 {
   "name": "jadestudios-bot",
   "version": "1.8.0",
+  "releaseDate": "2026-12-30",
   "description": "",
   "main": "./prod/jadestudios-bot.js",
   "scripts": {
@@ -8,7 +9,8 @@
     "start": "node ./prod/jadestudios-bot.js",
     "test": "node --import tsx --test \"src/test/**/*.test.ts\"",
     "lint": "eslint src",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bump": "node scripts/bump.mjs"
   },
   "author": "Jade Studios",
   "license": "MIT",
