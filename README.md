@@ -4,7 +4,7 @@ This is a Discord bot written solely for Jade Studios, so with that, this bot is
 
 ## 1.x.x Update
 ---
-Rewritten in Typescript and updated entire codebase to DiscordJS v13.
+Rewritten in Typescript. Runs on DiscordJS v14.
 
 * Major differences from v0.3.1
     * Higher modularity
@@ -16,7 +16,9 @@ Rewritten in Typescript and updated entire codebase to DiscordJS v13.
 ## Starting out:
 ---
 
-Do !help to get a full help page.
+Do !help or /help to get a full help page.
+
+Every command works with the prefix and as a slash command. The bot registers the slash commands when it starts. If they do not show up, invite the bot again with the scopes bot and applications.commands.
 
 ## Note:
 ---
@@ -29,11 +31,12 @@ There is a timezone file in /configs. It has been pruned of DST locations.
 
 ## Dependencies
 ---
-* Node.js v18+
+* Node.js v26 LTS or newer (includes npm 11)
 * External Node modules:
-    * Discord.js v13.6.0
+    * discord.js v14
+    * axios
     * better-sqlite3
-    * @jadestudios/discord-music-player
+    * @jadestudios/jukebox and @jadestudios/walkie. jukebox installs yt-dlp by itself, and needs no FFmpeg
     * ping
 
 ## Functionality
@@ -47,6 +50,7 @@ This bot has the following functionalities:
     * Move pinned messages to a dedicated channel
     * Reminds user within a certain time frame
     * Pongs your Ping
+    * Shows its version and release date
     * Sends the catJam gif
     * Music in your VC
     * Makes your sentences random cased
@@ -58,7 +62,8 @@ This bot has the following functionalities:
         * Moves pinned messages to a dedicated channel and unpins it
         * Deletes local server fils if bot is removed
     * Music:
-        * Responds to adding and playing songs
+        * Keeps one player message up to date, with the progress, the queue and buttons to pause, skip, stop, shuffle, loop and turn pages. !player moves it to the end of the chat
+        * Blends songs into each other for 6 seconds. !crossfade changes that until the bot leaves the voice channel, and 0 turns it off
         * Responds to any errors from the Music side
 * Word Driven - Keyword is found in your message
     * Responds with line from Skyrim if you say Skyrim
@@ -71,6 +76,8 @@ Get the dependencies from above via npm i
 
 Get your bot token from the Discord Dev Portal and shove it into the config.json in ./src/configs. 
 
+In the Dev Portal under Bot, enable all three Privileged Gateway Intents (Presence, Server Members and Message Content). The bot cannot log in without them.
+
 Create a bot URL with the permissions: 2436099136 . 
 
 Do npm run build and copy the timezones_compact.db to ./prod/configs
@@ -78,6 +85,20 @@ Do npm run build and copy the timezones_compact.db to ./prod/configs
 Start the bot via Node.js using npm run start
 
 Add the bot to your server.
+
+## Releasing
+---
+Raise the version with npm run bump 1.8.1, which also sets the release date that !version shows. Commit it and merge it into main. If the checks pass, GitHub Actions creates the tag and the release. Without a new version, nothing is released.
+
+## Errors
+---
+When something fails, the bot answers with a report that has a code such as E-1A2B3C. The same bug always has the same code in one build, so search for it in ./prod/logs/errors.log to find the command, the Discord request and the stack trace. Errors without a channel, for example during startup, are only in the log.
+
+The log and the reports are anonymized: ids are replaced by aliases that change with every restart, and names, command arguments, links, emails, IP addresses, tokens and account paths are removed. The log is one JSON object per line. At about 1 MB it becomes errors.old.log, which replaces the one before.
+
+## Testing
+---
+`npm test` runs the tests, `npm run lint` runs ESLint and `npm run typecheck` checks the types. The tests never log in to Discord or touch the databases in ./prod.
 
 ## Docker Pinging
 ---

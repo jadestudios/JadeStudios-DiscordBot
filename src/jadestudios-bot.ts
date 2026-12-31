@@ -1,18 +1,17 @@
-import { Player } from '@jadestudios/discord-music-player';
-import { Client, Intents } from 'discord.js';
+import { Player } from '@jadestudios/jukebox';
 import { token } from './configs/config.json';
 import registerEvents from './events/event_index';
+import createClient from './util/util_createClient';
+import { logError } from './util/util_logger';
 
-const client = new Client({
-	intents:[
-		Intents.FLAGS.GUILDS, 
-		Intents.FLAGS.GUILD_MEMBERS, 
-		Intents.FLAGS.GUILD_VOICE_STATES, 
-		Intents.FLAGS.GUILD_MESSAGES, 
-		Intents.FLAGS.DIRECT_MESSAGES, 
-		Intents.FLAGS.GUILD_MESSAGE_REACTIONS,
-		Intents.FLAGS.GUILD_PRESENCES]
+//A message that fails to send, for example due to missing permissions, must not stop the bot
+process.on('unhandledRejection', error => logError('unhandledRejection', error));
+process.on('uncaughtException', error => {
+	logError('uncaughtException', error);
+	process.exit(1);
 });
+
+const client = createClient();
 
 const player = new Player(client, {
 	leaveOnEnd: false,
@@ -20,9 +19,16 @@ const player = new Player(client, {
 	leaveOnEmpty: true,
 	deafenOnJoin: true,
 	timeout: 35000,
+	crossfade: 6000, //How long songs blend into each other, in ms. 0 turns it off
 });
+
+//Without yt-dlp most songs cannot be played
+player.on('ytDlpError', error => logError('yt-dlp update', error));
 
 //Registers all events
 registerEvents(client, player);
 
-client.login(token);
+client.login(token).catch(error => {
+	logError('login', error);
+	process.exit(1);
+});

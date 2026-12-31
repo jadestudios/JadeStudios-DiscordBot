@@ -1,19 +1,24 @@
-import { Player} from "@jadestudios/discord-music-player";
-import { Message } from "discord.js";
+import { SlashCommandBuilder } from "discord.js";
+import { Player} from "@jadestudios/jukebox";
 import checkMusicConstraints from "../../util/util_checkMusicConstraints";
 import createMusicEmbed from "../../util/util_createMusicEmbed";
 import ICommand from "../command";
+import { CommandContext } from "../context";
 
 export default class Seek implements ICommand {
 	public readonly name: string = 'seek';
 	public readonly description: string = 'Seeks a song';
-	public async execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): Promise<void> {
-		const player = <Player>misc[0];
-		const queue = checkMusicConstraints(message, player);
+	public addOptions(builder: SlashCommandBuilder): void {
+		builder.addStringOption(option => option.setName('time').setDescription('HH:MM:SS, MM:SS or seconds').setRequired(true));
+	}
+
+	public async execute(prefix: string, command: string, context: CommandContext, args: string[], misc: [Player]): Promise<void> {
+		const player = misc[0];
+		const queue = await checkMusicConstraints(context, player);
 		if (!queue) return;
 
 		if (args.length == 0) {
-			message.channel.send({ embeds: [createMusicEmbed(`Please indicate a time to seek to`)] });
+			await context.send({ embeds: [createMusicEmbed(`Please indicate a time to seek to`)] });
 			return;
 		}
 
@@ -47,7 +52,7 @@ export default class Seek implements ICommand {
 		}
 
 		if (await queue.seek(timeCount * 1000)) { //seeks in ms
-			message.channel.send({ embeds: [createMusicEmbed(`Seeked to **${args[0]}**`)] });
+			await context.send({ embeds: [createMusicEmbed(`Seeked to **${args[0]}**`)] });
 		}
 	}
 }

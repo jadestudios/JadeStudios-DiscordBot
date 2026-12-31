@@ -1,4 +1,3 @@
-import Database from 'better-sqlite3';
 import ServerFrame from './server_ServerFrame';
 import { TimezoneHandler_Place } from '../interfaces/sqlite_interfaces';
 
@@ -12,10 +11,8 @@ export class TimezoneHandler extends ServerFrame {
 	 * @constructor Creates a valid file path to be used later
 	 */
 	constructor() {
-		const fileName = "timezones_compact.db"; //Will always use this name
-		super(fileName);
+		super('timezones_compact.db'); //Will always use this name
 	}
-
 
 	/**
 	 * Gets a random place for a given time offset
@@ -25,19 +22,7 @@ export class TimezoneHandler extends ServerFrame {
 	 * Access via _.(placeMessage | url)
 	 */
 	public getRandomPlace(offset: number): TimezoneHandler_Place | undefined {
-		if (this.foundDB()) {
-			const db = new Database(`${this.getFilePath()}`);
-			const statement = db.prepare(`SELECT placeMessage, url FROM timezones WHERE offset = ? ORDER by random()`);
-			let row;
-			try {
-				row = statement.get(offset);
-			} catch (error) {
-				db.close();
-				return;
-			}
-			db.close();
-
-			return row as TimezoneHandler_Place;
-		}
+		if (!this.foundDB()) return;
+		return this.get<TimezoneHandler_Place>('SELECT placeMessage, url FROM timezones WHERE offset = ? ORDER BY random() LIMIT 1', offset);
 	}
 }

@@ -1,81 +1,83 @@
-import { Player, Queue, StreamFilters, StreamFiltersName, Utils } from "@jadestudios/discord-music-player";
-import { Message } from "discord.js";
+import { Player, Queue, StreamFilters, StreamFiltersName, Utils } from "@jadestudios/jukebox";
+import { escapeMarkdown, MessageCreateOptions } from "discord.js";
+import { CommandContext } from "../commands/context";
+import createMusicEmbed from "./util_createMusicEmbed";
+import { QueueData } from "./util_customTypes";
 import musicWarningMessages from "./util_musicWarningMessages";
+import { PlayerPanel } from "./util_PlayerPanel";
 
 /**
  * Adds a song to a queue or starts a queue
  * @param args What to search
- * @param message Message obj
+ * @param context where the command came from
  * @param player Player obj
  * @param suppressMessage true or false
  * @param customContent Anything for Message.channel.send
  * @returns 
  */
-export default async function addMusic(args: string[], message: Message, player: Player, suppressMessage: boolean, customContent?: any) {
-	if (message.member == null || message.guild == null || message.guild.me == null) return;
-	if (musicWarningMessages(args[0], message, suppressMessage)) return;
+export default async function addMusic(args: string[], context: CommandContext, player: Player, suppressMessage: boolean, customContent?: MessageCreateOptions) {
+	if (context.member == null || context.guild.members.me == null) return;
+	if (await musicWarningMessages(args[0], context, suppressMessage)) return;
 
-	let queue = await joinQueue(message, player) as Queue
+	const queue = await joinQueue(context, player);
 
-	if (Utils.isListLink(args[0])[0]){
-		playPlaylist([args[0]], queue, customContent);
-	}else{
-		playSong(args, queue, customContent)
-	}
+	const added = Utils.getListProvider(args[0])
+		? await playPlaylist([args[0]], queue, context, customContent)
+		: await playSong(args, queue, context, customContent);
+
+	//The player message shows it as well, but slash commands need an answer
+	if (context.needsAnswer) await context.send({ embeds: [createMusicEmbed(`Added ${escapeMarkdown(added.name)}`)] });
 }
 
 /**
  * Joins or creates a Queue
- * @param message Message obj
+ * @param context where the command came from
  * @param player Player obj
- * @returns Promise <Queue | undefined> usually not undefined
+ * @returns the queue
  */
-async function joinQueue(message: Message, player: Player):Promise<Queue|undefined>{
-	let queue;
-	try {
-		queue = player.createQueue(message.guild!.id, {
-			data: {
-				channel: message.channel
-			}
-		});
-	} catch (error) {
-		console.error(error);
-	}
-	await queue?.join(message.member?.voice.channelId as string).catch(console.error);
-	return queue
+async function joinQueue(context: CommandContext, player: Player):Promise<Queue> {
+	const queue = player.createQueue(context.guild.id, {
+		data: {
+			channel: context.channel
+		}
+	});
+	const data = queue.data as QueueData;
+	data.panel ??= new PlayerPanel(queue, data.channel);
+	await queue.join(context.member?.voice.channelId as string);
+	data.panel.watch();
+	return queue;
 }
 
 /**
  * Adds a song to a queue
  * @param args What to search
  * @param queue Queue obj
+ * @param context where the command came from
  * @param customContent Anything for Message.channel.send
- * @returns 
+ * @returns the song
  */
-async function playSong(args: string[], queue: Queue, customContent?: any) {
+async function playSong(args: string[], queue: Queue, context: CommandContext, customContent?: MessageCreateOptions) {
 	let filters: [string] | undefined;
 	if (args.length > 1){
 		const filter = args[args.length - 1];
-		if (filter in StreamFilters){
+		if (Object.hasOwn(StreamFilters, filter)){
 			filters = [StreamFilters[filter as StreamFiltersName]];
 			args.pop()
 		}
 	}
 
-	await queue?.play(args.join(" "), {filters: filters ? filters : undefined}).then(song => {
-		song.setData({
-			content: customContent
-		});
-	}).catch(console.error);
+	//The song may start before play() is done, so the data has to come with it
+	return queue.play(args.join(" "), {filters, requestedBy: context.user, data: {content: customContent}});
 }
 
 /**
  * Adds a playlist to a queue
  * @param args URL
  * @param queue Queue obj
+ * @param context where the command came from
  * @param customContent Unused
- * @returns 
+ * @returns the playlist
  */
-async function playPlaylist(args: string[], queue: Queue, customContent?: any) {
-	await queue.playlist(args.join(" "), {data: {content: customContent}}).catch(console.error);
+async function playPlaylist(args: string[], queue: Queue, context: CommandContext, customContent?: MessageCreateOptions) {
+	return queue.playlist(args.join(" "), {requestedBy: context.user, data: {content: customContent}});
 }

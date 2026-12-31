@@ -1,36 +1,27 @@
-import { Player } from "@jadestudios/discord-music-player";
-import { Message } from "discord.js";
+import { Player } from "@jadestudios/jukebox";
 import createMusicEmbed from "../../util/util_createMusicEmbed";
 import ICommand from "../command";
-import { getVoiceConnection } from '@discordjs/voice';
+import { CommandContext } from "../context";
+import { getVoiceConnection } from '@jadestudios/walkie';
 
 export default class Leave implements ICommand {
 	public readonly name: string = 'leave';
 	public readonly description: string = 'Leaves a vc';
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
-		if (message.member == null || message.guild == null) return;
-
-		if (!message.guild.me?.voice.channel) {
-			message.channel.send({ embeds: [createMusicEmbed("I'm not in a voice channel")] });
+	public async execute(prefix: string, command: string, context: CommandContext, args: string[], misc: [Player]): Promise<void> {
+		if (!context.guild.members.me?.voice.channel) {
+			await context.send({ embeds: [createMusicEmbed("I'm not in a voice channel")] });
 			return;
 		}
 
-		const player = <Player>misc[0];
-		let queue
-
-		try {
-			queue = player.getQueue(message.guild.id);
-			if (typeof queue === 'undefined') {
-				getVoiceConnection(message.guild.id)?.destroy(); //Finds voice connection that the music player is bounded to - Fixes subsequent play error after leave here
-				message.guild.me.voice.disconnect();
-			} else {
-				queue.leave();
-			}
-			message.channel.send({ embeds: [createMusicEmbed(`Bye!`)] });
-
-		} catch (error) {
-			console.error(error);
+		const player = misc[0];
+		const queue = player.getQueue(context.guild.id);
+		if (typeof queue === 'undefined') {
+			getVoiceConnection(context.guild.id)?.destroy(); //Finds voice connection that the music player is bounded to - Fixes subsequent play error after leave here
+			await context.guild.members.me.voice.disconnect();
+		} else {
+			queue.leave();
 		}
+		await context.send({ embeds: [createMusicEmbed(`Bye!`)] });
 
 		
 	}

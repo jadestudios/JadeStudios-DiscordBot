@@ -1,26 +1,14 @@
-import { Queue, RepeatMode, Song } from "@jadestudios/discord-music-player";
-import { TextChannel } from "discord.js";
-import createMusicEmbed from "../../util/util_createMusicEmbed";
+import { Queue, Song } from "@jadestudios/jukebox";
 import { QueueData } from "../../util/util_customTypes";
-import IEvent from "../event";
+import SongFirst from "./songFirst";
 
-export default class SongChanged implements IEvent {
+/**
+ * Announces the songs after the first one, but not again when they repeat
+ */
+export default class SongChanged extends SongFirst {
 	public readonly name: string = 'songChanged';
-	public readonly once: boolean = false;
-	public execute(...args: any[]): void {
-		const queue = args[0] as Queue;
-		const song = args[1] as Song;
-		const data = queue.data as QueueData;
-
-		const messageChannel = data.channel as TextChannel;
-		if (messageChannel.guild.me?.isCommunicationDisabled()) return; //No response during timeout
-
-		if (messageChannel && queue.repeatMode === RepeatMode.DISABLED) {
-			if (!song.data.content) {
-				messageChannel.send({ embeds: [createMusicEmbed(`Now Playing: ${song.name}`)] });
-			} else {
-				messageChannel.send(song.data.content);
-			}
-		}
+	public async execute(...args: any[]): Promise<void> {
+		if ((args[1] as Song).firstTimeInQueue) await super.execute(...args);
+		else await ((args[0] as Queue).data as QueueData).panel?.update();
 	}
 }

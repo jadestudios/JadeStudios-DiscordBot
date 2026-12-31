@@ -1,69 +1,59 @@
-import { Message } from "discord.js";
+import { Message, MessageType } from "discord.js";
 import getCommands from "../../commands/command_index";
+import { MessageContext } from "../../commands/context";
+import runCommand, { namesOf } from "../../commands/run_command";
+import createErrorReport from "../../util/util_createErrorReport";
+import { withErrorReport } from "../../util/util_logger";
 import IEvent from "../event";
 import { prefix } from "../../configs/config.json"
 import { PinHandler } from "../../server/server_PinHandler";
 import getWords from "../../words/word_index";
-import { Player } from "@jadestudios/discord-music-player";
+import { Player } from "@jadestudios/jukebox";
+
+const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export default class MessageCreate implements IEvent {
 	public readonly name: string = 'messageCreate';
 	public readonly once: boolean = false;
-	private commands = getCommands();
-	private words = getWords();
-	private escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	private readonly words = getWords();
+	private prefixRegex?: RegExp; //Needs the id of the bot, so it is made on the first message
 
-	public execute(...args: any[]): void {
-		const message = <Message>args[0]; //Since messageCreate only has one argument
-		if (message.client.user == null || message.channel.type === "DM" || message.guild == null || message.member == null || message.author.bot) return;
-		const prefixRegex = new RegExp(`^(<@!?${message.client.user.id}>|${this.escapeRegex(prefix)})\\s*`);
+	constructor(private readonly commands = getCommands()) { }
 
-		if (message.guild.me?.isCommunicationDisabled()) return; //No response during timeout
+	public async execute(...args: any[]): Promise<void> {
+		const message = <Message>args[0];
+		const player = args[1] as Player;
+		if (!message.inGuild() || message.member == null || message.author.bot) return;
 
-		if (message.type === 'CHANNEL_PINNED_MESSAGE') { //Check for new pins
-			const pinHandler = new PinHandler(`${message.guild.id}.db`); //Makes it so that new PinHandler is made during pinned checks
-			if (pinHandler.hasArchiveChannel()) {
-				message.delete();
+		if (message.guild.members.me?.isCommunicationDisabled()) return; //No response during timeout
+
+		if (message.type === MessageType.ChannelPinnedMessage) { //Check for new pins
+			if (new PinHandler(`${message.guild.id}.db`).hasArchiveChannel()) {
+				await message.delete();
 			}
 			return;
 		}
 
-		const player = args[1] as Player; //args[1] should be a dmp - player object
+		this.prefixRegex ??= new RegExp(`^(<@!?${message.client.user.id}>|${escapeRegex(prefix)})\\s*`);
+		const matchedPrefix = this.prefixRegex.exec(message.content);
 
-		if (!prefixRegex.test(message.content)) { //should be case-insensitive in here since no args used
-			const ci_content = message.content.toLowerCase()
-			if (this.words[1].test(ci_content)) {
-				const matchedWord = ci_content.match(this.words[1]); //Will only do match if no prefix
-				if (matchedWord) {
-					try {
-						this.words[0].get(matchedWord[0])?.execute(message, [player]);
-					} catch (error) {
-						console.error(error);
-					}
-				}
-			}
+		if (!matchedPrefix) { //Words are only checked if there is no prefix
+			const [words, wordRegex] = this.words;
+			const matchedWord = wordRegex.exec(message.content.toLowerCase());
+			const word = matchedWord && words.get(matchedWord[0]);
+			if (!word) return;
+
+			const context = new MessageContext(message);
+			await withErrorReport(
+				{ name: 'trigger word', guildID: message.guild.id, privateText: [message.content, ...namesOf(context)] },
+				() => word.execute(message, [player]),
+				errors => context.send({ embeds: [createErrorReport('trigger word', errors)] })
+			);
 			return;
 		}
 
-		const matchedPrefix = message.content.match(prefixRegex);
-		if (!matchedPrefix) return;
-
-		//[1] - explicit to [,matchedPrefix]
-		const messageArgs = message.content.slice(matchedPrefix[1].length).trim().split(/ +/);
-
-		const command = messageArgs.shift()?.toLowerCase();
-		if (!command) return;
-
-		if (!this.commands.has(command)) return;
-
-		try {
-			//#get(command) is covered above
-			this.commands.get(command)?.execute(prefix, command, message, messageArgs, [player]);
-		} catch (error) {
-			console.error(error);
-			message.reply('Failed to execute command');
-		}
-
+		const messageArgs = message.content.slice(matchedPrefix[0].length).trim().split(/ +/);
+		const command = this.commands.get(messageArgs.shift()?.toLowerCase() ?? '');
+		if (command) await runCommand(command, prefix, new MessageContext(message), messageArgs, player);
 	}
-
 }

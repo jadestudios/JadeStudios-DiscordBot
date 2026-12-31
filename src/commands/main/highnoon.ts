@@ -1,5 +1,6 @@
-import { Message, MessageActionRow, MessageButton } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import ICommand from "../command";
+import { CommandContext } from "../context";
 import { TimezoneHandler } from "../../server/server_TimezoneHandler";
 
 export default class HighNoon implements ICommand {
@@ -11,30 +12,23 @@ export default class HighNoon implements ICommand {
 									60, 120, 180, 240, 300, 360, 420,
 									480, 540, 600, 660, 720, 780, 840]
 	
-	public execute(prefix: string, command: string, message: Message<boolean>, args: string[], misc?: any): void {
+	public async execute(prefix: string, command: string, context: CommandContext): Promise<void> {
 
-		const date_ob = new Date();
-		const hour = date_ob.getHours();
-		const currentOffset = (new Date().getTimezoneOffset() / 60);
-
-		let i = 0;
-		while (((hour + currentOffset + (this.timeOffsets[i]/ 60)) % 24) != 12) {
-			i++;
-		}
-
-		const place = this.time.getRandomPlace(this.timeOffsets[i]);
+		const utcHour = new Date().getUTCHours();
+		const offset = this.timeOffsets.find(minutes => (utcHour + minutes / 60 + 24) % 24 === 12);
+		const place = offset === undefined ? undefined : this.time.getRandomPlace(offset);
 		if (!place) {
 			return;
 		}
 		
-		const button = new MessageActionRow().addComponents(
-			new MessageButton()
-				.setStyle('LINK')
+		const button = new ActionRowBuilder<ButtonBuilder>().addComponents(
+			new ButtonBuilder()
+				.setStyle(ButtonStyle.Link)
 				.setLabel("Google Maps")
 				.setURL(place.url)
 		);
 
-		message.channel.send({content: `It's High Noon in:\n${place.placeMessage}`, components: [button]});
+		await context.send({content: `It's High Noon in:\n${place.placeMessage}`, components: [button]});
 	}
 
 	

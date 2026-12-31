@@ -1,22 +1,22 @@
-import { Queue } from "@jadestudios/discord-music-player";
-import { TextChannel } from "discord.js";
-import createMusicEmbed from "../../util/util_createErrorEmbed";
+import { Queue } from "@jadestudios/jukebox";
+import createErrorReport from "../../util/util_createErrorReport";
+import { logError } from "../../util/util_logger";
 import { QueueData } from "../../util/util_customTypes";
 import IEvent from "../event";
 
-export default class Error implements IEvent {
+export default class PlayerError implements IEvent {
 	public readonly name: string = 'error';
 	public readonly once: boolean = false;
-	public execute(...args: any[]): void {
-		const error = args[0];
+	public async execute(...args: any[]): Promise<void> {
+		//The third argument is the error itself, which knows more than the message
+		const error = args[2] ?? args[0];
 		const queue = args[1] as Queue;
-		const data = queue.data as QueueData;
+		const logged = logError('music player', error);
+		if (logged.willBeReported) return; //A command is running and answers with it
 
-		const messageChannel = data.channel as TextChannel;
-		if (messageChannel.guild.me?.isCommunicationDisabled()) return; //No response during timeout
+		const messageChannel = (queue.data as QueueData).channel;
+		if (messageChannel.guild.members.me?.isCommunicationDisabled()) return; //No response during timeout
 
-		if (messageChannel) {
-			messageChannel.send({ embeds: [createMusicEmbed(`${error}`)] });
-		}
+		await messageChannel.send({ embeds: [createErrorReport('music player', [logged])] });
 	}
 }

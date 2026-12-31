@@ -24,3 +24,7 @@ export interface RoleHandler_Role {
     userID: string;
     role: string;
 }
+
+export interface RoleHandler_Member extends UserHandler_User {
+    roles: string[];
+}

@@ -1,4 +1,4 @@
-import { MessageEmbed, EmbedAuthorData } from "discord.js";
+import { EmbedBuilder, EmbedAuthorData } from "discord.js";
 
 
 const auth = {} as EmbedAuthorData;
@@ -6,12 +6,12 @@ auth.name = "Encountered Error";
 auth.iconURL = "https://raw.githubusercontent.com/jadestudios/JadeStudios-DiscordBot/main/image/warning.png";
 
 /**
-	 * Creates an embed for all music related responses
+	 * Creates an embed for errors
 	 * @param string message to include
-	 * @returns Discord.MessageEmbed
+	 * @returns Discord.EmbedBuilder
  */
-export default function createMusicEmbed(string: string): MessageEmbed {
-	const currentEmbed = new MessageEmbed()
+export default function createErrorEmbed(string: string): EmbedBuilder {
+	const currentEmbed = new EmbedBuilder()
 		.setColor('#ff0000')
 		.setAuthor(auth)
 		.setDescription(string);
