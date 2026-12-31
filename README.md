@@ -85,6 +85,10 @@ Start the bot via Node.js using npm run start
 
 Add the bot to your server.
 
+## Releasing
+---
+Raise the version with npm version 1.8.1 --no-git-tag-version, commit it and merge it into main. If the checks pass, GitHub Actions creates the tag and the release. Without a new version, nothing is released.
+
 ## Errors
 ---
 When something fails, the bot answers with a report that has a code such as E-1A2B3C. The same bug always has the same code in one build, so search for it in ./prod/logs/errors.log to find the command, the Discord request and the stack trace. Errors without a channel, for example during startup, are only in the log.
